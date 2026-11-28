@@ -28,7 +28,7 @@ Form controls (Input, Textarea, Select, NativeSelect, Combobox, InputGroup and O
 
 Studio contains Posts only; `/studio` redirects to the article list and `/studio/projects` is removed. The shared shell owns the fixed sidebar/header and scrollable content boundary. `AdminContainer` provides 16px / 24px responsive padding for list pages, while `flush` allows the full-height editor to align with the same shell. Article cards use an auto-fill grid based on content width instead of switching to fixed-width flex items on wide screens.
 
-Typography uses MiSans from jsDelivr (`misans@4.1.0`, Chinese subsets, Regular/Medium). Font binaries stay on the CDN and use `font-display: swap`. MiSans is created by Xiaomi; see https://hyperos.mi.com/font/ and its font license. The CDN declares weights 330/380 for normal/medium. UI emphasis never exceeds 500; use `font-medium` rather than semibold/bold, and cap rendered rich-text emphasis at 500. Original Noto Sans CJK, Inter, DM Sans and JetBrains font imports are removed.
+Typography uses MiSans from jsDelivr (`misans@4.1.0`, Chinese subsets, Regular/Medium). The same-origin `/fonts/misans-4.1.0.css` combines the pinned Regular and Medium declarations and points to the original CDN WOFF2 files with `font-display: swap`. MiSans is created by Xiaomi (https://hyperos.mi.com/font/). The CSS package license is available at `/fonts/misans-license.txt`. The numeric weights are 330/380 for normal/medium. Use `font-medium` for UI emphasis and cap rendered rich-text emphasis at 500.
 
 ## Loading states
 

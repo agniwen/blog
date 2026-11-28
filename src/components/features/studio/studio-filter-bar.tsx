@@ -1,5 +1,6 @@
 import { IconRestore, IconSearch, IconX } from '@tabler/icons-react';
 import type React from 'react';
+import { useId } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '~/components/ui/input-group';
@@ -68,12 +69,18 @@ export function StudioSearchInput({
   placeholder: string;
   className?: string;
 }) {
+  const inputId = useId();
   return (
     <InputGroup className={cn('w-full sm:w-56', className)}>
+      <label htmlFor={inputId} className='sr-only'>
+        {placeholder ?? '搜索'}
+      </label>
       <InputGroupAddon align='inline-start'>
         <IconSearch className='size-3.5 text-muted-foreground' />
       </InputGroupAddon>
       <InputGroupInput
+        id={inputId}
+        type='search'
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -111,6 +118,7 @@ export function StudioSegmentedFilter<T extends string>({
           key={option.value}
           type='button'
           size='xs'
+          aria-pressed={value === option.value}
           variant={value === option.value ? 'secondary' : 'ghost'}
           onClick={() => onChange(option.value)}
         >

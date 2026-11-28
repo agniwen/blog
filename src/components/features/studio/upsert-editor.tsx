@@ -34,6 +34,7 @@ import { useEditor } from '~/hooks/use-editor';
 import { fetchAdminPost } from '~/lib/api';
 import { countArticleWords, estimateReadingMinutes } from '~/lib/article-utils';
 import { hono } from '~/lib/hono';
+import { isComposingKey } from '~/lib/keyboard';
 
 interface PostFormData {
   title?: string;
@@ -455,7 +456,7 @@ export function UpsertEditor(props: { id?: string }) {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
-                          void handleCreateTag();
+                          if (!isComposingKey(e.nativeEvent)) void handleCreateTag();
                         }
                       }}
                       placeholder='新建标签...'

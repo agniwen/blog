@@ -79,13 +79,34 @@ export interface UploadOptions {
   onError?: (error: Error) => void;
 }
 
+interface UploadedImage {
+  url: string;
+  fileName: string;
+  dimensions: { width: number; height: number } | undefined;
+}
+
+async function readImageDimensions(file: File): Promise<UploadedImage['dimensions']> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) return;
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  } catch {
+    // Keep the upload usable for formats the current browser cannot decode locally.
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 /**
  * Custom hook for managing multiple file uploads with progress tracking and cancellation
  */
 function useFileUpload(options: UploadOptions) {
   const [fileItems, setFileItems] = React.useState<FileItem[]>([]);
 
-  const uploadFile = async (file: File): Promise<string | null> => {
+  const uploadFile = async (file: File): Promise<UploadedImage | null> => {
     if (file.size > options.maxSize) {
       const error = new Error(
         `File size exceeds maximum allowed (${options.maxSize / 1024 / 1024}MB)`,
@@ -112,15 +133,20 @@ function useFileUpload(options: UploadOptions) {
         throw new Error('Upload function is not defined');
       }
 
-      const url = await options.upload(
-        file,
-        (event: { progress: number }) => {
-          setFileItems((prev) =>
-            prev.map((item) => (item.id === fileId ? { ...item, progress: event.progress } : item)),
-          );
-        },
-        abortController.signal,
-      );
+      const [url, dimensions] = await Promise.all([
+        options.upload(
+          file,
+          (event: { progress: number }) => {
+            setFileItems((prev) =>
+              prev.map((item) =>
+                item.id === fileId ? { ...item, progress: event.progress } : item,
+              ),
+            );
+          },
+          abortController.signal,
+        ),
+        readImageDimensions(file),
+      ]);
 
       if (!url) throw new Error('Upload failed: No URL returned');
 
@@ -131,7 +157,7 @@ function useFileUpload(options: UploadOptions) {
           ),
         );
         options.onSuccess?.(url);
-        return url;
+        return { url, fileName: file.name, dimensions };
       }
 
       return null;
@@ -148,7 +174,7 @@ function useFileUpload(options: UploadOptions) {
     }
   };
 
-  const uploadFiles = async (files: File[]): Promise<string[]> => {
+  const uploadFiles = async (files: File[]): Promise<UploadedImage[]> => {
     if (!files || files.length === 0) {
       options.onError?.(new Error('No files to upload'));
       return [];
@@ -166,7 +192,7 @@ function useFileUpload(options: UploadOptions) {
     const results = await Promise.all(uploadPromises);
 
     // Filter out null results (failed uploads)
-    return results.filter((url): url is string => url !== null);
+    return results.filter((image) => image !== null);
   };
 
   const removeFileItem = (fileId: string) => {
@@ -425,14 +451,14 @@ export const ImageUploadNode: React.FC<NodeViewProps> = (props) => {
   const { fileItems, uploadFiles, removeFileItem, clearAllFiles } = useFileUpload(uploadOptions);
 
   const handleUpload = async (files: File[]) => {
-    const urls = await uploadFiles(files);
+    const images = await uploadFiles(files);
 
-    if (urls.length > 0) {
+    if (images.length > 0) {
       const pos = props.getPos();
 
       if (isValidPosition(pos)) {
-        const imageNodes = urls.map((url, index) => {
-          const filename = files[index]?.name.replace(/\.[^/.]+$/, '') || 'unknown';
+        const imageNodes = images.map(({ url, fileName, dimensions }) => {
+          const filename = fileName.replace(/\.[^/.]+$/, '') || 'unknown';
           return {
             type: extension.options.type,
             attrs: {
@@ -440,6 +466,7 @@ export const ImageUploadNode: React.FC<NodeViewProps> = (props) => {
               src: url,
               alt: filename,
               title: filename,
+              ...dimensions,
             },
           };
         });

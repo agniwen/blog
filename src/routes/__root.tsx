@@ -50,11 +50,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           href: '/rss.xml',
         },
         { rel: 'preconnect', href: 'https://cdn.jsdelivr.net', crossOrigin: 'anonymous' },
-        ...['Regular', 'Medium'].map((weight) => ({
-          rel: 'stylesheet',
-          href: `https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-${weight}.min.css`,
-          crossOrigin: 'anonymous' as const,
-        })),
+        { rel: 'stylesheet', href: '/fonts/misans-4.1.0.css' },
       ],
     };
   },

@@ -9,6 +9,7 @@ import { drizzleMiddleware } from './middleware/drizzle';
 import { aiRouter } from './routes/ai';
 import { bookmarkRouter } from './routes/bookmark';
 import { commentsRouter } from './routes/comments';
+import { coverImageRouter } from './routes/cover-image';
 import { dashboardRouter } from './routes/dashboard';
 import { postsRouter } from './routes/posts/route';
 import { s3Router } from './routes/s3';
@@ -30,14 +31,13 @@ export const app = new Hono<Env>()
     return cloned;
   })
   .route('/api/spotify', spotifyRouter)
+  .route('/api/images', coverImageRouter)
   .use(drizzleMiddleware, betterAuthMiddleware)
   .basePath('/api')
   .get('/session', (c) => {
     c.header('Cache-Control', 'private, no-store');
     return c.json(
-      success(
-        c.var.user ? { user: { id: c.var.user.id, role: c.var.user.role ?? null } } : null,
-      ),
+      success(c.var.user ? { user: { id: c.var.user.id, role: c.var.user.role ?? null } } : null),
     );
   })
   .route('/s3', s3Router)

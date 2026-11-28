@@ -31,10 +31,16 @@ test.skipIf(!baseUrl)(
     assert.match(home, /rel="canonical"/);
     assert.match(home, /type="application\/rss\+xml"/);
     assert.doesNotMatch(home, /Switched to client rendering because|Cannot find module/);
-    // Font CDN stylesheets may precede the application stylesheet in production.
+    const fontStylesheet = '/fonts/misans-4.1.0.css';
+    assert.ok(home.includes(fontStylesheet), 'SSR must link the same-origin MiSans stylesheet');
     const stylesheet = [...home.matchAll(/<link\b[^>]*>/g)]
       .map(([tag]) => (/rel="stylesheet"/.test(tag) ? tag.match(/href="([^"]+)"/)?.[1] : undefined))
-      .find((href) => href && new URL(href, baseUrl).origin === new URL(baseUrl).origin);
+      .find(
+        (href) =>
+          href &&
+          href !== fontStylesheet &&
+          new URL(href, baseUrl).origin === new URL(baseUrl).origin,
+      );
     assert.ok(stylesheet, 'SSR document must link a stylesheet');
     const cssResponse = await fetch(new URL(stylesheet.replaceAll('&amp;', '&'), baseUrl), {
       signal: AbortSignal.timeout(10000),
@@ -42,6 +48,9 @@ test.skipIf(!baseUrl)(
     assert.equal(cssResponse.status, 200);
     assert.match(cssResponse.headers.get('content-type'), /text\/css/);
     assert.match(await cssResponse.text(), /--color-background/);
+    const fontCss = await request(fontStylesheet, 200);
+    assert.match(fontCss.headers.get('content-type'), /text\/css/);
+    assert.match(await fontCss.text(), /font-display:swap/);
     assert.match(home, /<h1\b[^>]*>Hi, I(?:&#x27;|&#39;|&apos;|')m (?:<!-- -->)?wen<\/h1>/);
     assert.match(home, /home-avatar/);
     assert.match(home, /<a\b[^>]*href="\/rss\.xml"[^>]*aria-label="RSS"/);
@@ -132,6 +141,10 @@ test.skipIf(!baseUrl)(
     assert.match(login.headers.get('cache-control'), /private, no-store/);
     const loginHtml = await login.text();
     assert.match(loginHtml, /Login to your account/);
+    assert.match(loginHtml, /<label\b[^>]*\bfor="email"/);
+    assert.match(loginHtml, /<label\b[^>]*\bfor="password"/);
+    assert.match(loginHtml, /<input\b[^>]*\bid="email"[^>]*autocomplete="username"/i);
+    assert.match(loginHtml, /<input\b[^>]*\bid="password"[^>]*autocomplete="current-password"/i);
     assert.doesNotMatch(loginHtml, /button-paper/);
     const session = await request('/api/auth/get-session', 200);
     assert.match(session.headers.get('cache-control'), /private, no-store/);
@@ -160,6 +173,8 @@ test.skipIf(!baseUrl)(
     });
     assert.match(home, /href="\/favicon\.svg"/);
     await request('/favicon.svg', 200);
+    await request('/api/images/cover?width=999&path=%2Fassets%2Fimage%2Fwebp%2Ffake.webp', 404);
+    await request('/api/images/cover?width=480&path=https%3A%2F%2Fother.invalid%2Fimage.webp', 404);
     console.log(`All smoke checks passed (${ids.length} published articles).`);
   },
   60000,

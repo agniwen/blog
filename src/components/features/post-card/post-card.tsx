@@ -31,7 +31,12 @@ export function PostCard(props: PostCardProps) {
     >
       <div className='aspect-video w-full overflow-hidden bg-muted/50'>
         {post.banner ? (
-          <img className='size-full object-cover' src={post.banner} alt={post.title || ''} />
+          <img
+            className='size-full object-cover'
+            src={post.banner}
+            alt={post.title || ''}
+            loading='lazy'
+          />
         ) : (
           <div className='flex size-full items-center justify-center text-muted-foreground/40'>
             <IconPhoto className='size-6' />

@@ -11,13 +11,28 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { BannerBloom } from '~/components/features/blog/banner-bloom';
 import { PostBodyLoader } from '~/components/features/post-loader';
 import { Badge } from '~/components/ui/badge';
-import { Sheet, SheetHeader, SheetPanel, SheetPopup, SheetTitle } from '~/components/ui/sheet';
+import {
+  Sheet,
+  SheetHeader,
+  SheetPanel,
+  SheetPopup,
+  SheetTitle,
+  SheetTrigger,
+} from '~/components/ui/sheet';
 import { TimeDisplay } from '~/components/ui/time-display';
 import { toastManager } from '~/components/ui/toast';
 import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from '~/components/ui/tooltip';
@@ -27,7 +42,7 @@ import { fetchPublicPost, fetchPublicPosts, type PostSummary } from '~/lib/api';
 import { countArticleWords, estimateReadingMinutes } from '~/lib/article-utils';
 import { cn } from '~/lib/utils';
 
-import { ArticleBody } from './article-body';
+import { ArticleBody, prepareArticleBody } from './article-body';
 
 import '~/components/tiptap/node/blockquote-node/blockquote-node.css';
 import '~/components/tiptap/node/code-block-node/code-block-node.css';
@@ -48,8 +63,12 @@ import '~/components/features/editor/simple-editor.css';
  */
 export function PostContent({ id }: { id: string }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate({ from: '/blog/$id' });
   const bodyRef = useRef<HTMLDivElement>(null);
   const [tocOpen, setTocOpen] = useState(false);
+  const pendingHeading = useRef<string>(null);
+  const tocFinalFocus = useRef<HTMLElement>(null);
+  const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
 
   const cachedSummary = queryClient
     .getQueryData<PostSummary[]>(['post-list'])
@@ -73,20 +92,18 @@ export function PostContent({ id }: { id: string }) {
   const isBodyPending = isPending || isPlaceholderData;
   const showBodySkeleton = useDelayedPending(isBodyPending);
 
-  const { tocItems, activeId, lightboxImage, closeLightbox } = useArticleEnhancements(
-    bodyRef,
-    data?.htmlContent,
-  );
+  const html = data?.htmlContent;
+  const bodyHtml = showBodySkeleton ? null : html;
+  const hasBanner = Boolean(data?.banner);
+  const article = useMemo(() => prepareArticleBody(bodyHtml), [bodyHtml]);
+  const { tocItems } = article;
+  const activeId = useArticleEnhancements(bodyRef, bodyHtml) ?? tocItems[0]?.id;
 
-  const wordCount = useMemo(() => {
-    if (!data?.htmlContent) return 0;
-    return countArticleWords(data.htmlContent);
-  }, [data?.htmlContent]);
-
-  const showUpdatedAt = useMemo(() => {
-    if (!data?.createdAt || !data?.updatedAt) return false;
-    return new Date(data.updatedAt).getTime() - new Date(data.createdAt).getTime() > 86_400_000;
-  }, [data?.createdAt, data?.updatedAt]);
+  const wordCount = useMemo(() => (html ? countArticleWords(html) : 0), [html]);
+  const showUpdatedAt =
+    data?.createdAt &&
+    data.updatedAt &&
+    new Date(data.updatedAt).getTime() - new Date(data.createdAt).getTime() > 86_400_000;
 
   const { prevPost, nextPost } = useMemo(() => {
     if (!postList || postList.length < 2) return { prevPost: null, nextPost: null };
@@ -98,10 +115,33 @@ export function PostContent({ id }: { id: string }) {
     };
   }, [postList, id]);
 
-  const renderedBody = useMemo(
-    () => <ArticleBody html={data?.htmlContent || ''} imageSeed={data?.id ?? id} />,
-    [data?.htmlContent, data?.id, id],
+  const openImagePreview = useCallback(
+    (image: HTMLImageElement) => {
+      setLightboxImage({ src: image.currentSrc || image.src, alt: image.alt });
+    },
+    [setLightboxImage],
   );
+  const renderedBody = useMemo(
+    () => (
+      <ArticleBody
+        article={article}
+        imageSeed={id}
+        hasBanner={hasBanner}
+        onPreviewImage={openImagePreview}
+      />
+    ),
+    [article, id, hasBanner, openImagePreview],
+  );
+
+  function completeTocClose(open: boolean) {
+    if (open || !pendingHeading.current) return;
+    const headingId = pendingHeading.current;
+    pendingHeading.current = null;
+    const heading = document.getElementById(headingId);
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ behavior: articleScrollBehavior(), block: 'start' });
+    void navigate({ hash: headingId, search: true, resetScroll: false, hashScrollIntoView: false });
+  }
 
   return (
     <div className='post-content relative'>
@@ -163,64 +203,74 @@ export function PostContent({ id }: { id: string }) {
       ) : null}
 
       {tocItems.length >= 2 ? (
-        <>
-          <button
+        <Sheet
+          open={tocOpen}
+          onOpenChange={(open) => {
+            if (open) tocFinalFocus.current = null;
+            setTocOpen(open);
+          }}
+          onOpenChangeComplete={completeTocClose}
+        >
+          <SheetTrigger
             type='button'
             aria-label='打开文章目录'
-            onClick={() => setTocOpen(true)}
             className='fixed right-5 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-9 items-center justify-center rounded-lg bg-popover/75 text-foreground/80 shadow-2xs ring-1 ring-border/50 backdrop-blur-md transition-colors hover:bg-popover/90 hover:text-foreground xl:hidden'
           >
             <IconList className='size-4.5' />
-          </button>
+          </SheetTrigger>
 
-          <Sheet open={tocOpen} onOpenChange={setTocOpen}>
-            <SheetPopup side='bottom' className='max-h-[70vh] rounded-t-2xl xl:hidden'>
-              <div className='mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border' />
-              <SheetHeader className='flex-row items-center justify-between px-5 pt-3 pb-2'>
-                <SheetTitle className='flex items-center gap-2 text-base font-medium'>
-                  <IconList className='size-4 text-muted-foreground' />
-                  目录
-                </SheetTitle>
-                <span className='pr-8 text-xs text-muted-foreground tabular-nums'>
-                  {tocItems.length} 节
-                </span>
-              </SheetHeader>
-              <SheetPanel className='px-4 pt-1 pb-6'>
-                <nav aria-label='文章目录' className='flex flex-col gap-0.5'>
-                  {tocItems.map((item) => {
-                    const isActive = activeId === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type='button'
-                        onClick={() => {
-                          setTocOpen(false);
-                          setTimeout(() => {
-                            document
-                              .getElementById(item.id)
-                              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                          }, 120);
-                        }}
-                        className={cn(
-                          'relative flex w-full items-center rounded-lg px-3 py-2 text-left text-sm transition-colors',
-                          item.level === 3 && 'pl-6 text-[13px]',
-                          isActive
-                            ? 'bg-accent/70 font-medium text-foreground'
-                            : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
-                        )}
-                      >
-                        {isActive ? (
-                          <span className='absolute left-1 h-4 w-0.5 rounded-full bg-foreground' />
-                        ) : null}
-                        <span className='line-clamp-1'>{item.text}</span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </SheetPanel>
-            </SheetPopup>
-          </Sheet>
-        </>
+          <SheetPopup
+            side='bottom'
+            className='max-h-[70dvh] rounded-t-2xl motion-reduce:transition-none xl:hidden'
+            finalFocus={() => tocFinalFocus.current ?? true}
+            closeProps={{ 'aria-label': '关闭文章目录' }}
+          >
+            <div className='mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border' />
+            <SheetHeader className='flex-row items-center justify-between px-5 pt-3 pb-2'>
+              <SheetTitle className='flex items-center gap-2 text-base font-medium'>
+                <IconList className='size-4 text-muted-foreground' />
+                目录
+              </SheetTitle>
+              <span className='pr-8 text-xs text-muted-foreground tabular-nums'>
+                {tocItems.length} 节
+              </span>
+            </SheetHeader>
+            <SheetPanel className='px-4 pt-1 pb-6'>
+              <nav aria-label='文章目录' className='flex flex-col gap-0.5'>
+                {tocItems.map((item) => {
+                  const isActive = activeId === item.id;
+                  return (
+                    <a
+                      key={item.id}
+                      href={`#${encodeURIComponent(item.id)}`}
+                      aria-current={isActive ? 'location' : undefined}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+                          return;
+                        event.preventDefault();
+                        pendingHeading.current = item.id;
+                        tocFinalFocus.current = document.getElementById(item.id);
+                        setTocOpen(false);
+                      }}
+                      className={cn(
+                        'relative flex w-full items-center rounded-lg px-3 py-2 text-left text-sm transition-colors',
+                        item.level === 3 && 'pl-6 text-[13px]',
+                        isActive
+                          ? 'bg-accent/70 font-medium text-foreground'
+                          : 'text-muted-foreground hover:bg-accent/40 hover:text-foreground',
+                      )}
+                    >
+                      {isActive ? (
+                        <span className='absolute left-1 h-4 w-0.5 rounded-full bg-foreground' />
+                      ) : null}
+                      <span className='line-clamp-1'>{item.text}</span>
+                    </a>
+                  );
+                })}
+              </nav>
+            </SheetPanel>
+          </SheetPopup>
+        </Sheet>
       ) : null}
 
       {tocItems.length >= 2 ? (
@@ -236,7 +286,8 @@ export function PostContent({ id }: { id: string }) {
             {tocItems.map((item) => (
               <a
                 key={item.id}
-                href={`#${item.id}`}
+                href={`#${encodeURIComponent(item.id)}`}
+                aria-current={activeId === item.id ? 'location' : undefined}
                 className={cn(
                   'line-clamp-2 py-0.5 text-xs leading-snug text-muted-foreground/75 transition-colors hover:text-foreground',
                   item.level === 3 && 'pl-2.5',
@@ -252,9 +303,9 @@ export function PostContent({ id }: { id: string }) {
 
       <div ref={bodyRef}>
         {showBodySkeleton ? (
-          <div role='status' aria-label='正在加载文章内容'>
+          <output className='block' aria-label='正在加载文章内容'>
             <PostBodyLoader />
-          </div>
+          </output>
         ) : (
           <div className='tiptap ProseMirror'>{renderedBody}</div>
         )}
@@ -302,30 +353,57 @@ export function PostContent({ id }: { id: string }) {
       {!isBodyPending ? <ArticleToolbar bodyRef={bodyRef} hasToc={tocItems.length >= 2} /> : null}
 
       {lightboxImage ? (
-        <div
-          role='dialog'
-          aria-modal='true'
-          aria-label='图片预览'
-          onClick={closeLightbox}
-          className='fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs'
-        >
-          <button
-            type='button'
-            onClick={closeLightbox}
-            aria-label='关闭预览'
-            className='fixed top-4 right-4 inline-flex size-9 items-center justify-center rounded-lg bg-popover/90 text-foreground shadow-sm transition-colors hover:bg-popover'
-          >
-            <IconX className='size-4' />
-          </button>
-          <img
-            src={lightboxImage.src}
-            alt={lightboxImage.alt}
-            onClick={(e) => e.stopPropagation()}
-            className='max-h-[88vh] max-w-[92vw] rounded-lg object-contain shadow-xl'
-          />
-        </div>
+        <ArticleImagePreview image={lightboxImage} onClose={() => setLightboxImage(null)} />
       ) : null}
     </div>
+  );
+}
+
+function ArticleImagePreview({
+  image,
+  onClose,
+}: {
+  image: { src: string; alt: string };
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedBackdrop = useRef(false);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label='图片预览'
+      onClose={onClose}
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === event.currentTarget;
+      }}
+      onPointerUp={(event) => {
+        if (pressedBackdrop.current && event.target === event.currentTarget) {
+          event.currentTarget.close();
+        }
+        pressedBackdrop.current = false;
+      }}
+      className='fixed inset-0 m-0 size-full max-h-none max-w-none items-center justify-center overscroll-contain bg-transparent p-4 backdrop:bg-black/75 backdrop:backdrop-blur-xs open:flex'
+    >
+      <form method='dialog'>
+        <button
+          type='submit'
+          aria-label='关闭预览'
+          className='fixed top-4 right-4 inline-flex size-9 items-center justify-center rounded-lg bg-popover/90 text-foreground shadow-sm transition-colors hover:bg-popover'
+        >
+          <IconX className='size-4' />
+        </button>
+      </form>
+      <img
+        src={image.src}
+        alt={image.alt}
+        className='max-h-[88dvh] max-w-[92vw] rounded-lg object-contain shadow-xl'
+      />
+    </dialog>
   );
 }
 
@@ -365,11 +443,7 @@ function ArticleToolbar({
 
   function handleBackToTop() {
     const scrollViewport = bodyRef.current?.closest('[data-slot="scroll-area-viewport"]');
-    if (scrollViewport) {
-      scrollViewport.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    (scrollViewport ?? window).scrollTo({ top: 0, behavior: articleScrollBehavior() });
   }
 
   return (
@@ -411,4 +485,8 @@ function ArticleToolbar({
       </div>
     </TooltipProvider>
   );
+}
+
+function articleScrollBehavior(): ScrollBehavior {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 }

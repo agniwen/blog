@@ -318,6 +318,29 @@
   mask: var(--paper-image-mask) center / 100% 100% no-repeat;
 }
 
+.post-content .tiptap.ProseMirror {
+  :is(h2, h3)[id] {
+    scroll-margin-top: 5rem;
+  }
+
+  .article-image-trigger {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 4px;
+    }
+  }
+
+  > .article-image-trigger {
+    margin-block: 2rem;
+  }
+}
+
 /* Clip only the paper surface so focus rings and touch targets stay rectangular. */
 .button-paper {
   --paper-fill: var(--primary);

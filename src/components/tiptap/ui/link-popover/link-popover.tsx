@@ -19,6 +19,7 @@ import { useLinkPopover } from '~/components/tiptap/ui/link-popover';
 // --- Hooks ---
 import { useIsMobile } from '~/hooks/use-mobile';
 import { useTiptapEditor } from '~/hooks/use-tiptap-editor';
+import { isComposingKey } from '~/lib/keyboard';
 
 export interface LinkMainProps {
   /**
@@ -101,7 +102,7 @@ const LinkMain: React.FC<LinkMainProps> = ({
   const isMobile = useIsMobile();
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !isComposingKey(event.nativeEvent)) {
       event.preventDefault();
       setLink();
     }

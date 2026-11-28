@@ -1,75 +1,37 @@
-import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 
-export interface TocItem {
-  id: string;
-  text: string;
-  level: 2 | 3;
-}
-
-export interface LightboxImage {
-  src: string;
-  alt: string;
-}
-
-/**
- * 为已渲染的文章正文容器附加交互增强（目录提取、代码块复制按钮、正文图片灯箱），
- * 保持 `ArticleBody` 本身为无 Hook 纯函数以便 SSR 与单测稳定运行。
- */
+/** Track the current heading and add copy controls once the article body is mounted. */
 export function useArticleEnhancements(
   containerRef: RefObject<HTMLElement | null>,
-  html: string | null | undefined,
+  contentKey: string | null | undefined,
 ) {
-  const [tocItems, setTocItems] = useState<TocItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null);
-
-  const closeLightbox = useCallback(() => {
-    setLightboxImage(null);
-  }, []);
 
   useEffect(() => {
     const root = containerRef.current;
-    if (!root || !html) {
-      setTocItems([]);
-      setActiveId(null);
-      return;
+    if (!root || !contentKey) return;
+
+    const headings = Array.from(root.querySelectorAll<HTMLElement>('h2[id], h3[id]'));
+    const scrollTarget = root.closest('[data-slot="scroll-area-viewport"]') ?? window;
+    let frame: number | null = null;
+    const updateActiveHeading = () => {
+      frame = null;
+      const top = scrollTarget instanceof Element ? scrollTarget.getBoundingClientRect().top : 0;
+      const heading = headings.findLast((item) => item.getBoundingClientRect().top <= top + 81);
+      setActiveId((heading ?? headings[0])?.id ?? null);
+    };
+    const scheduleUpdate = () => {
+      frame ??= requestAnimationFrame(updateActiveHeading);
+    };
+    const resizeObserver = new ResizeObserver(scheduleUpdate);
+    if (headings.length > 0) {
+      resizeObserver.observe(root);
+      scrollTarget.addEventListener('scroll', scheduleUpdate, { passive: true });
+      window.addEventListener('resize', scheduleUpdate);
+      scheduleUpdate();
     }
 
-    // 1. 提取 H2 / H3 目录并分配稳定 ID
-    const headings = Array.from(root.querySelectorAll('h2, h3'));
-    const nextToc: TocItem[] = [];
-    headings.forEach((heading, index) => {
-      const text = heading.textContent?.trim();
-      if (!text) return;
-      const id = heading.id || `article-heading-${index}`;
-      heading.id = id;
-      heading.classList.add('scroll-mt-20');
-      nextToc.push({
-        id,
-        text,
-        level: heading.tagName === 'H2' ? 2 : 3,
-      });
-    });
-    setTocItems(nextToc);
-    setActiveId(nextToc[0]?.id ?? null);
-
-    let headingObserver: IntersectionObserver | null = null;
-    if (nextToc.length > 0) {
-      headingObserver = new IntersectionObserver(
-        (entries) => {
-          const visible = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-          if (visible[0]?.target.id) {
-            setActiveId(visible[0].target.id);
-          }
-        },
-        { rootMargin: '-80px 0px -65% 0px', threshold: 0 },
-      );
-      headings.forEach((el) => headingObserver?.observe(el));
-    }
-
-    // 2. 为代码块注入复制按钮
+    // 为代码块注入复制按钮
     const cleanups: Array<() => void> = [];
     const preElements = Array.from(root.querySelectorAll('pre'));
     preElements.forEach((pre) => {
@@ -105,35 +67,14 @@ export function useArticleEnhancements(
       });
     });
 
-    // 3. 正文图片点击灯箱（排除带外链的 <a> 包裹图片）
-    const handleImageClick = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLImageElement)) return;
-      if (!target.classList.contains('paper-image')) return;
-      if (target.closest('a')) return;
-      const src = target.currentSrc || target.src;
-      if (!src) return;
-      setLightboxImage({ src, alt: target.alt || '' });
-    };
-    root.addEventListener('click', handleImageClick);
-
     return () => {
-      headingObserver?.disconnect();
+      resizeObserver.disconnect();
+      scrollTarget.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      if (frame !== null) cancelAnimationFrame(frame);
       cleanups.forEach((fn) => fn());
-      root.removeEventListener('click', handleImageClick);
     };
-  }, [containerRef, html]);
+  }, [containerRef, contentKey]);
 
-  useEffect(() => {
-    if (!lightboxImage) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setLightboxImage(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxImage]);
-
-  return { tocItems, activeId, lightboxImage, closeLightbox };
+  return activeId;
 }

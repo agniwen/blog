@@ -113,7 +113,7 @@ function BlogPage() {
   return (
     <PageContainer className='article-container pt-20 sm:pt-24'>
       <PostHeader title={post.title ?? SITE_TITLE} postId={id} />
-      <PostContent id={id} />
+      <PostContent key={`post:${id}`} id={id} />
       {comments && commentsReady ? (
         <Await
           promise={commentsReady}

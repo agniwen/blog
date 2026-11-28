@@ -1,6 +1,6 @@
 import { IconArrowUp, IconX } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from '~/components/ui/input-group';
@@ -22,6 +22,7 @@ export function CommentsInput({ id, replyTo, onCancelReply }: CommentsInputProps
   const queryClient = useQueryClient();
   const [comment, setComment] = useState('');
   const [isPending, setIsPending] = useState(false);
+  const commentId = useId();
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -78,8 +79,12 @@ export function CommentsInput({ id, replyTo, onCancelReply }: CommentsInputProps
           </div>
         ) : null}
         <form onSubmit={handleSubmit}>
+          <label htmlFor={commentId} className='sr-only'>
+            {replyTo ? `回复 @${replyTo.userName}` : '评论内容'}
+          </label>
           <InputGroup className='rounded-lg'>
             <InputGroupTextarea
+              id={commentId}
               name='comment'
               size={'sm'}
               value={comment}

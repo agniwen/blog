@@ -33,6 +33,7 @@ import {
 import { TimeDisplay } from '~/components/ui/time-display';
 import { toastManager } from '~/components/ui/toast';
 import { hono } from '~/lib/hono';
+import { isComposingKey } from '~/lib/keyboard';
 
 type TagSortOrder = 'created-desc' | 'posts-desc' | 'name-asc';
 
@@ -226,6 +227,7 @@ function StudioTagsPage() {
                           value={editingName}
                           onChange={(e) => setEditingName(e.target.value)}
                           onKeyDown={(e) => {
+                            if (isComposingKey(e.nativeEvent)) return;
                             if (e.key === 'Enter') {
                               e.preventDefault();
                               void handleSaveRename(tag.id);

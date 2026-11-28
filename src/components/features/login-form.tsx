@@ -80,8 +80,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
               <Field>
                 <FieldLabel htmlFor={field.name}>Email</FieldLabel>
                 <Input
+                  nativeInput
                   id={field.name}
+                  name={field.name}
                   type='email'
+                  autoComplete='username'
                   placeholder='m@example.com'
                   required
                   value={field.state.value}
@@ -99,8 +102,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'form'>)
               <Field>
                 <FieldLabel htmlFor={field.name}>Password</FieldLabel>
                 <Input
+                  nativeInput
                   id={field.name}
+                  name={field.name}
                   type='password'
+                  autoComplete='current-password'
                   required
                   value={field.state.value}
                   onBlur={field.handleBlur}

@@ -55,6 +55,7 @@ export function HomeAsciiSky() {
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let prefersReducedMotion = reducedMotionQuery.matches;
     let isVisible = document.visibilityState !== 'hidden';
+    let isNearViewport = false;
 
     let rafId: number | null = null;
     let lastDrawTime = 0;
@@ -85,7 +86,7 @@ export function HomeAsciiSky() {
     };
 
     const drawFrame = (dtMs: number) => {
-      if (cols === 0 || rows === 0) return;
+      if (!isVisible || !isNearViewport || cols === 0 || rows === 0) return;
 
       const palette = isDark ? DARK_PALETTE : LIGHT_PALETTE;
       const drift = simTime * 0.018;
@@ -161,7 +162,7 @@ export function HomeAsciiSky() {
 
     const tick = (now: number) => {
       rafId = null;
-      if (!isVisible || prefersReducedMotion) return;
+      if (!isVisible || !isNearViewport || prefersReducedMotion) return;
 
       const targetMs = hasActiveWake ? ACTIVE_FRAME_MS : IDLE_FRAME_MS;
       const elapsedSinceDraw = now - lastDrawTime;
@@ -177,7 +178,7 @@ export function HomeAsciiSky() {
     };
 
     const startLoop = () => {
-      if (prefersReducedMotion || !isVisible || rafId !== null) return;
+      if (prefersReducedMotion || !isVisible || !isNearViewport || rafId !== null) return;
       lastTickTime = performance.now();
       lastDrawTime = 0;
       rafId = requestAnimationFrame(tick);
@@ -230,33 +231,35 @@ export function HomeAsciiSky() {
     };
 
     const handlePointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') return;
+      if (!isNearViewport || event.pointerType !== 'mouse') return;
       stampWake(event.clientX, event.clientY);
+    };
+
+    const syncRendering = () => {
+      if (!isVisible || !isNearViewport) {
+        stopLoop();
+        prevPointer = null;
+      } else if (prefersReducedMotion) {
+        stopLoop();
+        drawFrame(0);
+      } else {
+        drawFrame(0);
+        startLoop();
+      }
     };
 
     const handleVisibilityChange = () => {
       isVisible = document.visibilityState !== 'hidden';
-      if (isVisible) {
-        if (prefersReducedMotion) {
-          drawFrame(0);
-        } else {
-          startLoop();
-        }
-      } else {
-        stopLoop();
-      }
+      syncRendering();
     };
 
     const handleReducedMotionChange = (event: MediaQueryListEvent) => {
       prefersReducedMotion = event.matches;
       if (prefersReducedMotion) {
-        stopLoop();
         wakeStrength.fill(0);
         hasActiveWake = false;
-        drawFrame(0);
-      } else {
-        startLoop();
       }
+      syncRendering();
     };
 
     const resizeObserver = new ResizeObserver(() => {
@@ -264,6 +267,16 @@ export function HomeAsciiSky() {
       drawFrame(0);
     });
     resizeObserver.observe(container);
+
+    const viewportObserver = new IntersectionObserver(
+      ([entry]) => {
+        isNearViewport = entry.isIntersecting;
+        syncRendering();
+        if (isNearViewport) container.dataset.ready = 'true';
+      },
+      { rootMargin: '80px 0px' },
+    );
+    viewportObserver.observe(container);
 
     const themeObserver = new MutationObserver(() => {
       const nextDark = document.documentElement.classList.contains('dark');
@@ -282,14 +295,10 @@ export function HomeAsciiSky() {
     reducedMotionQuery.addEventListener('change', handleReducedMotionChange);
 
     resize();
-    drawFrame(0);
-    container.dataset.ready = 'true';
-    if (!prefersReducedMotion && isVisible) {
-      startLoop();
-    }
 
     return () => {
       stopLoop();
+      viewportObserver.disconnect();
       resizeObserver.disconnect();
       themeObserver.disconnect();
       window.removeEventListener('pointermove', handlePointerMove);

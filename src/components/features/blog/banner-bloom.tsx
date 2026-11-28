@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { PaperImage } from '~/components/features/blog/paper-image';
 import { Skeleton } from '~/components/ui/skeleton';
+import { coverImageSrcSet, coverSizes } from '~/lib/cover-image';
 import { paperImageStyle } from '~/lib/paper-image-style';
 import { cn } from '~/lib/utils';
 
@@ -159,6 +160,9 @@ export function BannerBloom({ src, alt, seed }: { src: string; alt: string; seed
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<'static' | 'loading' | 'blooming' | 'ready'>('static');
+  const [originalOnly, setOriginalOnly] = useState(false);
+  const [backdropSrc, setBackdropSrc] = useState<string>();
+  const srcSet = originalOnly ? undefined : coverImageSrcSet(src);
 
   useEffect(() => {
     const image = imageRef.current;
@@ -169,7 +173,10 @@ export function BannerBloom({ src, alt, seed }: { src: string; alt: string; seed
     if (image.complete) {
       // A cover that already painted keeps its static image through hydration.
       if (image.naturalWidth === 0) return;
-      const frame = requestAnimationFrame(() => setPhase('ready'));
+      const frame = requestAnimationFrame(() => {
+        setBackdropSrc(image.currentSrc || image.src);
+        setPhase('ready');
+      });
       return () => cancelAnimationFrame(frame);
     }
 
@@ -266,6 +273,14 @@ export function BannerBloom({ src, alt, seed }: { src: string; alt: string; seed
           phase === 'blooming' && 'opacity-0',
         )}
         src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? coverSizes : undefined}
+        fetchPriority='high'
+        onLoad={(event) => {
+          const image = event.currentTarget;
+          setBackdropSrc(image.currentSrc || image.src);
+        }}
+        onError={srcSet ? () => setOriginalOnly(true) : undefined}
         alt={alt}
       />
       <canvas
@@ -280,14 +295,16 @@ export function BannerBloom({ src, alt, seed }: { src: string; alt: string; seed
       {phase === 'loading' ? (
         <Skeleton className='absolute inset-0 z-3 h-full w-full rounded-none' />
       ) : null}
-      <img
-        className={cn(
-          'pointer-events-none absolute top-10 left-0 z-1 aspect-16/10 rounded-xs object-cover blur-3xl transition-opacity duration-700 ease-out motion-reduce:transition-none',
-          phase === 'ready' ? 'opacity-30' : 'opacity-0',
-        )}
-        src={src}
-        alt=''
-      />
+      {backdropSrc ? (
+        <img
+          className={cn(
+            'pointer-events-none absolute top-10 left-0 z-1 aspect-16/10 w-full rounded-xs object-cover blur-3xl transition-opacity duration-700 ease-out motion-reduce:transition-none starting:opacity-0',
+            phase === 'ready' ? 'opacity-30' : 'opacity-0',
+          )}
+          src={backdropSrc}
+          alt=''
+        />
+      ) : null}
     </div>
   );
 }

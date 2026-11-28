@@ -6,6 +6,7 @@ import { Button, ButtonGroup } from '~/components/tiptap/ui-primitive/button';
 import { Card, CardBody, CardItemGroup } from '~/components/tiptap/ui-primitive/card';
 import { Input, InputGroup } from '~/components/tiptap/ui-primitive/input';
 import { hono } from '~/lib/hono';
+import { isComposingKey } from '~/lib/keyboard';
 
 interface BookmarkPopoverContentProps {
   editor: Editor;
@@ -64,6 +65,7 @@ export function BookmarkPopoverContent({ editor, onClose }: BookmarkPopoverConte
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (isComposingKey(e.nativeEvent)) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       handleInsert();
