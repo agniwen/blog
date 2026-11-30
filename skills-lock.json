@@ -1,6 +1,13 @@
 {
   "version": 2,
   "skills": {
+    "draw-icons": {
+      "source": "ronykax/skills",
+      "commit": "6a18c328c0573cd8eeb5a36eff7f2b869a107ddf",
+      "sourceType": "github",
+      "skillPath": "skills/draw-icons/SKILL.md",
+      "computedHash": "16914be7cb8aab76ea0438724f2b1dced791c387831c7b433b3515062528e762"
+    },
     "modern-web-guidance": {
       "source": "GoogleChrome/modern-web-guidance",
       "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
