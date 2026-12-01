@@ -2,8 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 
 import NotFound from '~/components/features/not-found';
+import { PageError } from '~/components/features/page-error';
 import { Background } from '~/components/ui/background';
-import { Button } from '~/components/ui/button';
 import { ToastProvider } from '~/components/ui/toast';
 import {
   buildHomeOgUrl,
@@ -55,12 +55,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     };
   },
   notFoundComponent: NotFound,
-  errorComponent: ({ reset }) => (
-    <main className='p-8'>
-      <h1>页面加载失败</h1>
-      <Button onClick={reset}>重试</Button>
-    </main>
-  ),
+  errorComponent: PageError,
   component: () => <Outlet />,
   shellComponent: ({ children }) => (
     <html suppressHydrationWarning lang='zh-CN'>
