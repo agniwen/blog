@@ -3,6 +3,7 @@
 These rules come from how Lucide, Tabler, Heroicons, Phosphor, Hugeicons and Material actually build their sets. The numbers below assume the common DNA (24 grid, padding 1, stroke 2); read your project's `icons.yaml` and scale accordingly.
 
 ## Contents
+
 1. Think in centrelines
 2. Canvas, keylines and optical size
 3. Corners
@@ -31,7 +32,7 @@ Build icons from **primitives**: straight lines, circular arcs, circles, rounded
   - landscape rectangle: 20×16 (x 2→22, y 4→20)
 - Fit the icon's main shape to the keyline that matches it. A round thing is a circle-keyline icon and gets to be bigger than a square thing. That's on purpose: circles look smaller than squares of the same width.
 - **Pointy shapes overshoot.** Triangles, diamonds and arrows look small at keyline size; push their tips slightly past it.
-- **Optical centre.** Symmetric icons sit exactly in the middle. Asymmetric ones (a play triangle, a speech bubble with a tail) are nudged so their *mass* looks centred, usually 0.5–1 unit.
+- **Optical centre.** Symmetric icons sit exactly in the middle. Asymmetric ones (a play triangle, a speech bubble with a tail) are nudged so their _mass_ looks centred, usually 0.5–1 unit.
 - **Fill the space.** A finished icon is usually 16–20 units across. Under ~12 looks lost next to its neighbours.
 
 ## 3. Corners
@@ -43,6 +44,7 @@ Corner style is the biggest part of a set's character, so it's locked in `dna.co
 - **sharp**: no rounding; joins are usually `miter`. Keep acute angles above ~40° or they spike.
 
 Rules:
+
 - Round joins (`stroke-linejoin`) are **not** corner rounding. A 90° corner still needs a radius in circular/squircle sets.
 - Don't round corners where three or more lines meet; it renders as a blob.
 - Outer and inner corners of the same shape use the same radius; the stroke makes the outside look rounder automatically.
@@ -91,7 +93,7 @@ Rules:
 - **Platform conventions**: iOS share = box with an arrow up; Android share = three connected dots.
 - **Detail budget** (`dna.detail`): minimal ≈ 4 strokes, low ≈ 6, medium ≈ 9, high ≈ 13. Most good icons are 1–4 elements. Ask: would it still read at 16px? If not, remove things until it does.
 - Flat, front or side view only. No 3D, no perspective, no shading.
-- No letters or numbers unless the concept *is* the letter (bold "B"). They break in other languages and at small sizes.
+- No letters or numbers unless the concept _is_ the letter (bold "B"). They break in other languages and at small sizes.
 - **Filled: the silhouette alone must still be the object.** The outline disappears into the fill and the silhouette is all that's left; a medal on two straight ribbon legs turns into a keyhole, a teardrop flame into a water drop. Check the built tile, not just the construction view.
 - **Names: what it shows vs what it means.** File names describe the picture (`flame`, `gear`, `floppy-disk`) so the set stays reusable. The product's word for it (`streak`, `settings`, `save`) goes in `data-aliases` on the source's `<svg>`, so the next agent finds it.
 - Check `avoid` in `icons.yaml` before choosing.
@@ -108,6 +110,7 @@ Modifiers must look the same on every icon, so their geometry is fixed by `dna.b
 ### Large overlays (clock, status dot, sync arrows on top of a base)
 
 Bigger than a badge: the overlay is a second object. Lucide's pattern (`file-clock`, `calendar-clock`):
+
 - The overlay is a circle of r≈6 placed over one corner of the base (e.g. centre 16,16 for bottom-right, 8,16 for bottom-left on a document whose fold is top-right).
 - The base is **cut back along a circle of radius r + stroke + gap** around the overlay's centre (r 10 for a r6 overlay at stroke 2 + gap 2): end the base's paths where they meet that circle.
 - Keep the overlay's inside simple (two clock hands, one arrow). At r6 with the gap rule, there is room for one or two inner strokes, no more.
@@ -120,17 +123,17 @@ Store anything used in two or more icons as a part: `source/parts/<part>.svg` (s
 
 Starting geometry for the common DNA (24 grid, stroke 2, circular corners r2; geometry from Lucide, ISC). Adapt to your DNA with `shape`:
 
-| Part | Elements |
-|---|---|
-| circle container | `<circle cx="12" cy="12" r="10"/>` |
-| square container | `<rect x="3" y="3" width="18" height="18" rx="2"/>` |
-| document | `<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>` + fold `<path d="M14 2v4a2 2 0 0 0 2 2h4"/>` |
-| magnifier | `<circle cx="11" cy="11" r="8"/>` + `<path d="m21 21-4.3-4.3"/>` (the handle touches the lens) |
-| person | `<circle cx="12" cy="7" r="4"/>` + `<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>` |
-| chevron right | `<path d="m9 18 6-6-6-6"/>` |
-| arrow right | `<path d="M5 12h14"/>` + `<path d="m12 5 7 7-7 7"/>` |
-| plus / x / check | `M5 12h14M12 5v14` · `M18 6 6 18M6 6l12 12` · `M20 6 9 17l-5-5` |
-| dot | `M12 17h.01` |
+| Part             | Elements                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| circle container | `<circle cx="12" cy="12" r="10"/>`                                                                                    |
+| square container | `<rect x="3" y="3" width="18" height="18" rx="2"/>`                                                                   |
+| document         | `<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/>` + fold `<path d="M14 2v4a2 2 0 0 0 2 2h4"/>` |
+| magnifier        | `<circle cx="11" cy="11" r="8"/>` + `<path d="m21 21-4.3-4.3"/>` (the handle touches the lens)                        |
+| person           | `<circle cx="12" cy="7" r="4"/>` + `<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>`                            |
+| chevron right    | `<path d="m9 18 6-6-6-6"/>`                                                                                           |
+| arrow right      | `<path d="M5 12h14"/>` + `<path d="m12 5 7 7-7 7"/>`                                                                  |
+| plus / x / check | `M5 12h14M12 5v14` · `M18 6 6 18M6 6l12 12` · `M20 6 9 17l-5-5`                                                       |
+| dot              | `M12 17h.01`                                                                                                          |
 
 ## 11. A worked example: "invoice" with the common DNA
 

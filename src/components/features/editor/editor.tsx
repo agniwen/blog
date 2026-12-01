@@ -23,12 +23,12 @@ import {
   ColorHighlightPopoverContent,
 } from '~/components/tiptap/ui/color-highlight-popover';
 import { HeadingDropdownMenu } from '~/components/tiptap/ui/heading-dropdown-menu';
-import { SpotifyButton } from '~/components/tiptap/ui/spotify-popover/spotify-button';
 import { IFrameButton } from '~/components/tiptap/ui/iframe-popover';
 import { ImageUploadButton } from '~/components/tiptap/ui/image-upload-button';
 import { LinkButton, LinkContent, LinkPopover } from '~/components/tiptap/ui/link-popover';
 import { ListDropdownMenu } from '~/components/tiptap/ui/list-dropdown-menu';
 import { MarkButton } from '~/components/tiptap/ui/mark-button';
+import { SpotifyButton } from '~/components/tiptap/ui/spotify-popover/spotify-button';
 import { TextAlignButton } from '~/components/tiptap/ui/text-align-button';
 import { UndoRedoButton } from '~/components/tiptap/ui/undo-redo-button';
 import { useCursorVisibility } from '~/hooks/use-cursor-visibility';

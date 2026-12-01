@@ -1,6 +1,8 @@
 import { factory } from '../factory';
 
-function checkSameOrigin(c: Parameters<Parameters<typeof factory.createMiddleware>[0]>[0]): boolean {
+function checkSameOrigin(
+  c: Parameters<Parameters<typeof factory.createMiddleware>[0]>[0],
+): boolean {
   if (['GET', 'HEAD'].includes(c.req.method)) return true;
   const origin = c.req.header('Origin');
   if (

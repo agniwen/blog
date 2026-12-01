@@ -19,15 +19,16 @@ In an **outline** set that's all: every element is a stroke.
 
 In a **duotone** or **filled** set, some elements also get a **role**:
 
-| Attribute | Meaning | duotone | filled |
-|---|---|---|---|
-| *(none)* | normal stroke | stroke | stroke (merges into the fill) |
-| `data-role="silhouette"` | closed shape of the body's outside | fill at `duotoneOpacity`, under the strokes | filled + stroked |
-| `data-role="detail"` | stroke that sits *inside* the body | stroke | **cut out** of the fill |
+| Attribute                | Meaning                            | duotone                                     | filled                        |
+| ------------------------ | ---------------------------------- | ------------------------------------------- | ----------------------------- |
+| _(none)_                 | normal stroke                      | stroke                                      | stroke (merges into the fill) |
+| `data-role="silhouette"` | closed shape of the body's outside | fill at `duotoneOpacity`, under the strokes | filled + stroked              |
+| `data-role="detail"`     | stroke that sits _inside_ the body | stroke                                      | **cut out** of the fill       |
 
 How it compiles:
+
 - **duotone** = silhouette at low opacity underneath + strokes. The silhouette's edge runs along the strokes' centrelines, so it hides under the stroke.
-- **filled** = silhouette filled *and* stroked (so its outside matches an outline drawing exactly), normal strokes on top, details cut out through a mask.
+- **filled** = silhouette filled _and_ stroked (so its outside matches an outline drawing exactly), normal strokes on top, details cut out through a mask.
 
 ## Writing the silhouette
 

@@ -76,7 +76,6 @@ ColorHighlightPopoverButton.displayName = 'ColorHighlightPopoverButton';
 
 export function ColorHighlightPopoverContent({
   editor,
-  // eslint-disable-next-line react/no-unstable-default-props
   colors = pickHighlightColorsByValue([
     'var(--tt-color-highlight-green)',
     'var(--tt-color-highlight-blue)',
@@ -149,7 +148,6 @@ export function ColorHighlightPopoverContent({
 
 export function ColorHighlightPopover({
   editor: providedEditor,
-  // eslint-disable-next-line react/no-unstable-default-props
   colors = pickHighlightColorsByValue([
     'var(--tt-color-highlight-green)',
     'var(--tt-color-highlight-blue)',

@@ -29,15 +29,15 @@ node <skill-dir>/scripts/icons.js <command>
 
 The first time, install its two small dependencies (a YAML parser and a prebuilt renderer): `npm install --prefix <skill-dir>/scripts`.
 
-| Command | What it does |
-|---|---|
-| `check` | Validates `icons.yaml`; lists what is missing, imports of icons that don't exist, and files showing icons at a size not in `sizes` |
-| `shape rect X Y W H [R]` / `shape poly "x,y x,y …" [--r R\|R1,R2,…] [--closed] [--family …]` | Path data with corners rounded in the project's corner family. Use it instead of doing fillet math by hand. Without `--r` it also applies the diagonal-corner rule |
-| `lint [names]` | Hard rules and measurements (gaps, padding, kinks, radii, angles, ink weight…) |
-| `render <names>` | One construction-sheet PNG for all the named icons (a block per icon: construction view, the built icon, real pixels), in a temp folder outside the project (the path is printed) |
-| `sheet [names\|all]` | Consistency sheet: icons side by side at real pixel size next to the keylines, plus a blurred copy (`--size 16` for another size; name it with `--out`) |
-| `preview <template.html> [--candidates a.yaml,b.yaml] [--open]` | Fills a static copy of a piece of the product's UI with icons (`<i data-icon="house" class="…"></i>`), once per candidate DNA side by side, and writes a self-contained page (local CSS, fonts and images inlined) to the temp folder. This is what the user looks at |
-| `build` | Lints and checks the project's imports, then writes `<dir>/<name>.svg` for every source. Stops if an import would point at an icon that no longer exists |
+| Command                                                                                      | What it does                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check`                                                                                      | Validates `icons.yaml`; lists what is missing, imports of icons that don't exist, and files showing icons at a size not in `sizes`                                                                                                                                    |
+| `shape rect X Y W H [R]` / `shape poly "x,y x,y …" [--r R\|R1,R2,…] [--closed] [--family …]` | Path data with corners rounded in the project's corner family. Use it instead of doing fillet math by hand. Without `--r` it also applies the diagonal-corner rule                                                                                                    |
+| `lint [names]`                                                                               | Hard rules and measurements (gaps, padding, kinks, radii, angles, ink weight…)                                                                                                                                                                                        |
+| `render <names>`                                                                             | One construction-sheet PNG for all the named icons (a block per icon: construction view, the built icon, real pixels), in a temp folder outside the project (the path is printed)                                                                                     |
+| `sheet [names\|all]`                                                                         | Consistency sheet: icons side by side at real pixel size next to the keylines, plus a blurred copy (`--size 16` for another size; name it with `--out`)                                                                                                               |
+| `preview <template.html> [--candidates a.yaml,b.yaml] [--open]`                              | Fills a static copy of a piece of the product's UI with icons (`<i data-icon="house" class="…"></i>`), once per candidate DNA side by side, and writes a self-contained page (local CSS, fonts and images inlined) to the temp folder. This is what the user looks at |
+| `build`                                                                                      | Lints and checks the project's imports, then writes `<dir>/<name>.svg` for every source. Stops if an import would point at an icon that no longer exists                                                                                                              |
 
 Names can be space- or comma-separated. Every command takes `--config <file>` and `--source <dir>` (handy for candidate DNAs during setup).
 
@@ -46,7 +46,8 @@ For geometry the CLI doesn't cover (gear teeth joined by arcs, repeated elements
 ## Asking the user
 
 Whenever you need a decision from the user (during setup, for a metaphor, for where an icon goes), give them options to pick from instead of an open question:
-- 2–4 concrete options that fit *this* project, your recommendation first and marked as such, plus "decide for me".
+
+- 2–4 concrete options that fit _this_ project, your recommendation first and marked as such, plus "decide for me".
 - If you have a tool for structured questions (multiple-choice cards), use it. Otherwise write the options as a short numbered list so they can answer with a number.
 - For anything visual, the options are pictures: put them in the product's own UI with `preview` and let the user point at one. The PNG renders and sheets are for your own checking.
 - Only ask what blocks the work. For everything else, state what you decided in one line and move on.
@@ -95,6 +96,7 @@ Wire the icons into the product where the user wanted them:
 ## Step 4 — Report
 
 Tell the user, briefly:
+
 - which icons were made, and the metaphor for each new concept
 - where they're now used (files you changed); for a replaced icon, whether the old one was deleted or is still shown somewhere, and where
 - where the files are: sources in `<dir>/source/`, built SVGs in `<dir>/`, and the preview page if you made one

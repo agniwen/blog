@@ -1,12 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 
-import {
-  assertSafeUrl,
-  extractOgMeta,
-  readResponseBytes,
-  safeFetch,
-} from '~/lib/bookmark-parser';
+import { assertSafeUrl, extractOgMeta, readResponseBytes, safeFetch } from '~/lib/bookmark-parser';
 import { env } from '~/lib/env';
 import { fail, success } from '~/lib/result';
 import { getS3Client } from '~/lib/s3';

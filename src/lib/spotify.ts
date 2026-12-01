@@ -19,8 +19,17 @@ export function parseSpotifyTrack(input: string): string | null {
   if (uri) return `https://open.spotify.com/track/${uri[1]}`;
   try {
     const url = new URL(value);
-    if (url.protocol !== 'https:' || url.hostname !== 'open.spotify.com' || url.port || url.username || url.password) return null;
-    const match = url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([a-zA-Z0-9]{22})\/?$/);
+    if (
+      url.protocol !== 'https:' ||
+      url.hostname !== 'open.spotify.com' ||
+      url.port ||
+      url.username ||
+      url.password
+    )
+      return null;
+    const match = url.pathname.match(
+      /^\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([a-zA-Z0-9]{22})\/?$/,
+    );
     return match ? `https://open.spotify.com/track/${match[1]}` : null;
   } catch {
     return null;
@@ -31,10 +40,24 @@ export function parseSpotifyTrack(input: string): string | null {
 export function spotifySnapshot(value: unknown, link: string): SpotifyData | undefined {
   if (!value || typeof value !== 'object') return;
   const data = value as Partial<SpotifyData>;
-  if (data.link !== link || typeof data.title !== 'string' || typeof data.artist !== 'string') return;
+  if (data.link !== link || typeof data.title !== 'string' || typeof data.artist !== 'string')
+    return;
   const media = (url: unknown) => {
     if (typeof url !== 'string') return null;
-    try { const parsed = new URL(url); return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : null; } catch { return null; }
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === 'https:' && !parsed.username && !parsed.password
+        ? parsed.href
+        : null;
+    } catch {
+      return null;
+    }
   };
-  return { title: data.title, artist: data.artist, link, image: media(data.image), audio: media(data.audio) };
+  return {
+    title: data.title,
+    artist: data.artist,
+    link,
+    image: media(data.image),
+    audio: media(data.audio),
+  };
 }

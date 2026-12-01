@@ -181,7 +181,6 @@ export function BannerUpload({ value, onChange, onError }: BannerUploadProps) {
   return (
     <div className='banner-upload'>
       {!previewUrl ? (
-        /* eslint-disable-next-line jsx-a11y/prefer-tag-over-role */
         <div
           className={`banner-upload-drag-area ${isDragActive ? 'drag-active' : ''} ${isDragOver ? 'drag-over' : ''}`}
           role='button'

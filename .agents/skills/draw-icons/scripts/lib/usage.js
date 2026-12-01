@@ -1,8 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
+
 import { listSources } from './source.js';
 
-const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.next', '.nuxt', '.svelte-kit', '.output', 'out', 'coverage', '.turbo', '.vercel', 'vendor', 'Pods', '.cache']);
+const SKIP = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  '.next',
+  '.nuxt',
+  '.svelte-kit',
+  '.output',
+  'out',
+  'coverage',
+  '.turbo',
+  '.vercel',
+  'vendor',
+  'Pods',
+  '.cache',
+]);
 const CODE = /\.(tsx?|jsx?|mjs|cjs|vue|svelte|astro|mdx|html)$/;
 
 function walk(root, limit = 6000) {
@@ -11,12 +28,17 @@ function walk(root, limit = 6000) {
   while (stack.length && files.length < limit) {
     const dir = stack.pop();
     let ents = [];
-    try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    try {
+      ents = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      continue;
+    }
     for (const e of ents) {
       if (e.name.startsWith('.') && e.name !== '.storybook') continue;
       const p = path.join(dir, e.name);
-      if (e.isDirectory()) { if (!SKIP.has(e.name)) stack.push(p); }
-      else files.push(p);
+      if (e.isDirectory()) {
+        if (!SKIP.has(e.name)) stack.push(p);
+      } else files.push(p);
     }
   }
   return files;
@@ -24,9 +46,12 @@ function walk(root, limit = 6000) {
 
 function sizeOf(attrs) {
   const px = [];
-  for (const m of attrs.matchAll(/\b(?:size|width|height)=\{?["']?(\d+(?:\.\d+)?)/g)) px.push(Number(m[1]));
-  for (const m of attrs.matchAll(/(?:^|[\s"'`:])(?:size|w|h)-(\d+(?:\.\d+)?)(?![\w.-])/g)) px.push(Number(m[1]) * 4);
-  for (const m of attrs.matchAll(/(?:^|[\s"'`:])(?:size|w|h)-\[(\d+(?:\.\d+)?)(px|rem)\]/g)) px.push(Number(m[1]) * (m[2] === 'rem' ? 16 : 1));
+  for (const m of attrs.matchAll(/\b(?:size|width|height)=\{?["']?(\d+(?:\.\d+)?)/g))
+    px.push(Number(m[1]));
+  for (const m of attrs.matchAll(/(?:^|[\s"'`:])(?:size|w|h)-(\d+(?:\.\d+)?)(?![\w.-])/g))
+    px.push(Number(m[1]) * 4);
+  for (const m of attrs.matchAll(/(?:^|[\s"'`:])(?:size|w|h)-\[(\d+(?:\.\d+)?)(px|rem)\]/g))
+    px.push(Number(m[1]) * (m[2] === 'rem' ? 16 : 1));
   return [...new Set(px)];
 }
 
@@ -49,7 +74,11 @@ export function findUsages(cfg, root) {
   for (const f of walk(root)) {
     if (!CODE.test(f) || f.startsWith(iconDir + path.sep)) continue;
     let text;
-    try { text = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    try {
+      text = fs.readFileSync(f, 'utf8');
+    } catch {
+      continue;
+    }
     if (text.length > 400_000 || !text.includes(path.basename(iconDir) + '/')) continue;
     const hits = [];
     for (const m of text.matchAll(re)) {
@@ -57,7 +86,13 @@ export function findUsages(cfg, root) {
       const line = text.slice(0, m.index).split('\n').length;
       const lineText = text.split('\n')[line - 1];
       const binding = /import\s+(\w+)\s+from/.exec(lineText)?.[1] || null;
-      hits.push({ file: path.relative(root, f), line, name: m[2], small: m[3] ? Number(m[3]) : null, binding });
+      hits.push({
+        file: path.relative(root, f),
+        line,
+        name: m[2],
+        small: m[3] ? Number(m[3]) : null,
+        binding,
+      });
     }
     if (!hits.length) continue;
     const bindings = new Set(hits.map((h) => h.binding).filter(Boolean));
@@ -71,14 +106,25 @@ export function findUsages(cfg, root) {
 }
 
 export function usageProblems(usages, cfg, srcDir) {
-  const names = new Set(listSources(srcDir).filter((e) => e.kind === 'icon').map((e) => e.name));
-  const smalls = new Set(listSources(srcDir).filter((e) => e.small).map((e) => `${e.name}@${e.small.size}`));
-  const errors = [], warnings = [];
+  const names = new Set(
+    listSources(srcDir)
+      .filter((e) => e.kind === 'icon')
+      .map((e) => e.name),
+  );
+  const smalls = new Set(
+    listSources(srcDir)
+      .filter((e) => e.small)
+      .map((e) => `${e.name}@${e.small.size}`),
+  );
+  const errors = [],
+    warnings = [];
   for (const u of usages) {
     const at = `${u.file}:${u.line}`;
     const file = `${u.name}${u.small ? '@' + u.small : ''}.svg`;
-    if (!names.has(u.name)) errors.push(`${at} imports ${file}, but there is no source/${u.name}.svg`);
-    else if (u.small && !smalls.has(`${u.name}@${u.small}`)) errors.push(`${at} imports ${file}, but there is no source/${u.name}@${u.small}.svg`);
+    if (!names.has(u.name))
+      errors.push(`${at} imports ${file}, but there is no source/${u.name}.svg`);
+    else if (u.small && !smalls.has(`${u.name}@${u.small}`))
+      errors.push(`${at} imports ${file}, but there is no source/${u.name}@${u.small}.svg`);
   }
   const allowed = cfg.sizes || [];
   const seen = new Set();
@@ -86,7 +132,10 @@ export function usageProblems(usages, cfg, srcDir) {
     if (seen.has(u.file) || !allowed.length) continue;
     seen.add(u.file);
     const off = u.sizes.filter((s) => !allowed.includes(s));
-    if (off.length) warnings.push(`${u.file} shows icons at ${off.join(', ')}px; they are drawn for ${allowed.join(', ')}px (sizes in icons.yaml)`);
+    if (off.length)
+      warnings.push(
+        `${u.file} shows icons at ${off.join(', ')}px; they are drawn for ${allowed.join(', ')}px (sizes in icons.yaml)`,
+      );
   }
   return { errors, warnings };
 }

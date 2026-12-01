@@ -1,10 +1,11 @@
 # Setting up `icons.yaml`
 
-The file is a line about the product plus the style DNA. Like `biome.json` tells Biome how to behave, this tells you how to draw for *this* product. Fill it with as few questions as possible: find what you can, ask only what blocks the work, and show pictures instead of asking about design terms.
+The file is a line about the product plus the style DNA. Like `biome.json` tells Biome how to behave, this tells you how to draw for _this_ product. Fill it with as few questions as possible: find what you can, ask only what blocks the work, and show pictures instead of asking about design terms.
 
 There is no draft state: the file is written once everything is decided. If it exists, the project is set up.
 
 ## Contents
+
 1. Flow
 2. The fields
 3. Questions that work (plain language → field)
@@ -20,6 +21,7 @@ There is no draft state: the file is written once everything is decided. If it e
    - where components live, for the icon folder (`src/components/icons` if there's a `src/components`)
 
    Also look at the UI itself if you can (screenshots, the CSS): how heavy the body text is, whether the product feels soft or technical.
+
 2. **One message: what you found + the gaps.** State the findings as a short list ("React + Vite + Tailwind, lucide-react in the sidebar at 16px, square UI, pixel font"), then ask the open questions from section 3, at most ~6, each with options to pick from: 2–4 that fit this project, your recommendation first, plus "decide for me". Always include **where the icons go** and, if the project can't import SVGs as components yet, say which loader you'll add (SKILL.md step 3). When the user says "decide for me", decide and say what you picked in one line.
 3. **Show the candidate preview** (section 4) and let the user pick.
 4. **Write the file.** Copy the winning candidate to `icons.yaml` at the project root, then fill in the answers. Put the winning test icons in `<dir>/source/`.
@@ -32,7 +34,7 @@ If a tool for asking structured questions is available (multiple-choice cards), 
 ```yaml
 product: Invoicing app for freelance designers
 personality: [calm, friendly, precise]
-sizes: [16, 20]                # px sizes icons are shown at
+sizes: [16, 20] # px sizes icons are shown at
 dir: src/components/icons
 avoid: [letters or numbers inside icons, dollar sign for money (use a banknote)]
 
@@ -52,30 +54,31 @@ dna:
   badge: { position: bottom-right, size: 8, gap: 2 }
 ```
 
-| Field | What it holds | How you get it |
-|---|---|---|
-| `product` | One line: what it is and who it's for | ask (offer your best reading) |
-| `personality` | 3 words for how it should feel; guides metaphors and the DNA | ask |
-| `sizes` | Pixel sizes icons are shown at; the render shows these | found (the sizes the code shows icons at) |
-| `dir` | The icon folder: `source/` plus the built SVGs | ask (offer a folder next to the components first) |
-| `avoid` | Hard nos, incl. banned metaphors | ask once |
-| `dna.style` | `outline`, `duotone` or `filled`: one per set | asked, or taken from the request ("duotone, sharp") |
-| `dna.stroke` | Stroke width in grid units; gaps are drawn for it | preset, tuned on the candidate preview |
-| `dna.duotoneOpacity` | Optional, duotone only: 0.2 (Phosphor, the default) – 0.4 (Hugeicons) | decide |
-| `dna.grid`, `dna.padding` | Canvas (24) and empty margin | preset |
-| `dna.keylines` | circle / square / portrait / landscape sizes that look equally big | preset |
-| `dna.corners` | `family` circular / squircle / sharp; `radius.large` for shapes ≥ `largeThreshold`, `radius.small` below | candidate preview |
-| `dna.caps`, `dna.joins` | round / butt / square; round / miter / bevel | candidate preview |
-| `dna.angles` | Allowed line angles, e.g. `[0, 45, 90]` | preset |
-| `dna.detail` | minimal / low / medium / high: how many strokes an icon may have | from sizes (≤16px → minimal or low) |
-| `dna.minGap` | Smallest visible gap between the ink of separate elements | preset |
-| `dna.badge` | Where modifier badges (+, ✓, ×) go and how big | preset |
-| `dna.pixel` | Optional, `true` for pixel art: every grid unit is one icon pixel. Requires a whole-number `stroke`, `sharp` corners, `miter` joins, square or butt caps, angles `[0, 90]`, and `sizes` that are whole multiples of `grid`. Lint then allows only horizontal and vertical runs on the pixel grid, and the built SVGs render with crisp edges | the product has a pixel or retro look, or the user asks for it |
-| `dna.signature` | Optional. At most one distinctive trait (e.g. "one corner of every container is cut at 45°"); restraint matters more than novelty | ask only when the user wants character |
+| Field                     | What it holds                                                                                                                                                                                                                                                                                                                                | How you get it                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `product`                 | One line: what it is and who it's for                                                                                                                                                                                                                                                                                                        | ask (offer your best reading)                                  |
+| `personality`             | 3 words for how it should feel; guides metaphors and the DNA                                                                                                                                                                                                                                                                                 | ask                                                            |
+| `sizes`                   | Pixel sizes icons are shown at; the render shows these                                                                                                                                                                                                                                                                                       | found (the sizes the code shows icons at)                      |
+| `dir`                     | The icon folder: `source/` plus the built SVGs                                                                                                                                                                                                                                                                                               | ask (offer a folder next to the components first)              |
+| `avoid`                   | Hard nos, incl. banned metaphors                                                                                                                                                                                                                                                                                                             | ask once                                                       |
+| `dna.style`               | `outline`, `duotone` or `filled`: one per set                                                                                                                                                                                                                                                                                                | asked, or taken from the request ("duotone, sharp")            |
+| `dna.stroke`              | Stroke width in grid units; gaps are drawn for it                                                                                                                                                                                                                                                                                            | preset, tuned on the candidate preview                         |
+| `dna.duotoneOpacity`      | Optional, duotone only: 0.2 (Phosphor, the default) – 0.4 (Hugeicons)                                                                                                                                                                                                                                                                        | decide                                                         |
+| `dna.grid`, `dna.padding` | Canvas (24) and empty margin                                                                                                                                                                                                                                                                                                                 | preset                                                         |
+| `dna.keylines`            | circle / square / portrait / landscape sizes that look equally big                                                                                                                                                                                                                                                                           | preset                                                         |
+| `dna.corners`             | `family` circular / squircle / sharp; `radius.large` for shapes ≥ `largeThreshold`, `radius.small` below                                                                                                                                                                                                                                     | candidate preview                                              |
+| `dna.caps`, `dna.joins`   | round / butt / square; round / miter / bevel                                                                                                                                                                                                                                                                                                 | candidate preview                                              |
+| `dna.angles`              | Allowed line angles, e.g. `[0, 45, 90]`                                                                                                                                                                                                                                                                                                      | preset                                                         |
+| `dna.detail`              | minimal / low / medium / high: how many strokes an icon may have                                                                                                                                                                                                                                                                             | from sizes (≤16px → minimal or low)                            |
+| `dna.minGap`              | Smallest visible gap between the ink of separate elements                                                                                                                                                                                                                                                                                    | preset                                                         |
+| `dna.badge`               | Where modifier badges (+, ✓, ×) go and how big                                                                                                                                                                                                                                                                                               | preset                                                         |
+| `dna.pixel`               | Optional, `true` for pixel art: every grid unit is one icon pixel. Requires a whole-number `stroke`, `sharp` corners, `miter` joins, square or butt caps, angles `[0, 90]`, and `sizes` that are whole multiples of `grid`. Lint then allows only horizontal and vertical runs on the pixel grid, and the built SVGs render with crisp edges | the product has a pixel or retro look, or the user asks for it |
+| `dna.signature`           | Optional. At most one distinctive trait (e.g. "one corner of every container is cut at 45°"); restraint matters more than novelty                                                                                                                                                                                                            | ask only when the user wants character                         |
 
 When a value isn't the obvious one, leave the reason as a short comment on its line (`minGap: 0.4  # pixel art: diagonal contact counts as a join`). Nothing else goes in the file; `check` rejects unknown keys.
 
 ### Matching DNA to the product
+
 - **Stroke ≈ the text next to it.** Icons beside 14px regular text want a thinner stroke (1.5 at 24 grid) than icons beside bold UI (2+).
 - **Corners echo the UI.** Pill buttons and big card radii → squircle or larger circular radii; sharp-cornered UI → small radii, maybe miter joins.
 - **Personality → caps/joins.** Friendly, calm, playful → round caps and joins. Precise, technical, serious → square/butt caps, miter joins, small radii.
@@ -89,13 +92,13 @@ When a value isn't the obvious one, leave the reason as a short comment on its l
 
 Ask about feel and use, not design terms. The options below are examples: write ones that fit what you found, recommendation first.
 
-| Ask | Example options | Sets |
-|---|---|---|
-| "What is the product, and who is it for?" | Your best reading from the README / package.json as option 1 ("A reading tracker for book clubs?"), then "something else" | `product` |
-| "How should the icons feel?" | calm & precise / friendly & soft / bold & playful / serious & technical (the one that matches the UI first) | `personality` → caps, joins, corners |
-| "Where should the icon files live?" | a folder next to the components (`src/components/icons`) / one or two other folders that fit the layout (`src/icons`, `src/assets/icons`) | `dir` |
-| "Which look?" (skip if the request already says) | outline / duotone (outline + soft tint) / filled (solid shapes) | `dna.style` |
-| "Anything icons should never show?" | nothing special / no text or letters inside icons / no hands or people / no money symbols (multi-select) | `avoid` |
+| Ask                                              | Example options                                                                                                                           | Sets                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| "What is the product, and who is it for?"        | Your best reading from the README / package.json as option 1 ("A reading tracker for book clubs?"), then "something else"                 | `product`                            |
+| "How should the icons feel?"                     | calm & precise / friendly & soft / bold & playful / serious & technical (the one that matches the UI first)                               | `personality` → caps, joins, corners |
+| "Where should the icon files live?"              | a folder next to the components (`src/components/icons`) / one or two other folders that fit the layout (`src/icons`, `src/assets/icons`) | `dir`                                |
+| "Which look?" (skip if the request already says) | outline / duotone (outline + soft tint) / filled (solid shapes)                                                                           | `dna.style`                          |
+| "Anything icons should never show?"              | nothing special / no text or letters inside icons / no hands or people / no money symbols (multi-select)                                  | `avoid`                              |
 
 Every question gets a "decide for me" option. Don't ask about grid, padding, keylines, angles, gaps or badges; those come from the preset or your judgement.
 

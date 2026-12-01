@@ -2,8 +2,10 @@ import type { NodeViewProps } from '@tiptap/react';
 import { NodeViewWrapper } from '@tiptap/react';
 import * as React from 'react';
 
-import { SpotifyNodeView } from '../spotify-node/spotify-node';
 import { parseSpotifyTrack } from '~/lib/spotify';
+
+import { SpotifyNodeView } from '../spotify-node/spotify-node';
+
 import './iframe-node.css';
 
 export const IFrameNodeView: React.FC<NodeViewProps> = React.memo(

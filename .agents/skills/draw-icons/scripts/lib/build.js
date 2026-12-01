@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+
 import { compileSvg } from './compile.js';
 
 // the SVGs at the top of <dir> belong to build: they are removed first so renamed or deleted icons don't linger
@@ -15,7 +16,12 @@ export function build(sources, cfg, root) {
   };
   for (const src of sources) {
     write(src.name, src);
-    if (src.smallSrc) write(`${src.name}@${src.smallSrc.size}`, { name: src.name, root: src.root, elements: src.smallSrc.elements });
+    if (src.smallSrc)
+      write(`${src.name}@${src.smallSrc.size}`, {
+        name: src.name,
+        root: src.root,
+        elements: src.smallSrc.elements,
+      });
   }
   return written;
 }

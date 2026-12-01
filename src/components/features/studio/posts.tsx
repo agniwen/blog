@@ -224,177 +224,179 @@ export function Posts() {
               </>
             }
           >
-          <StudioSearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder='搜索标题、简介或 Slug...'
-          />
+            <StudioSearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder='搜索标题、简介或 Slug...'
+            />
 
-          <StudioSegmentedFilter
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { value: 'all', label: '全部' },
-              { value: 'published', label: '已发布' },
-              { value: 'draft', label: '草稿' },
-            ]}
-          />
+            <StudioSegmentedFilter
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'all', label: '全部' },
+                { value: 'published', label: '已发布' },
+                { value: 'draft', label: '草稿' },
+              ]}
+            />
 
-          <Select
-            items={tagItems}
-            value={tagFilter}
-            onValueChange={(value) => setTagFilter(value ?? 'all')}
-          >
-            <SelectTrigger className='w-32'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {tagItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
+            <Select
+              items={tagItems}
+              value={tagFilter}
+              onValueChange={(value) => setTagFilter(value ?? 'all')}
+            >
+              <SelectTrigger className='w-32'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {tagItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
 
-          <Select
-            items={sortItems}
-            value={sortOrder}
-            onValueChange={(value) => setSortOrder((value as SortOrder) ?? 'created-desc')}
-          >
-            <SelectTrigger className='w-32'>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectPopup>
-              {sortItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        </StudioFilterBar>
+            <Select
+              items={sortItems}
+              value={sortOrder}
+              onValueChange={(value) => setSortOrder((value as SortOrder) ?? 'created-desc')}
+            >
+              <SelectTrigger className='w-32'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {sortItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </StudioFilterBar>
 
-        {filteredPosts.length === 0 ? (
-          <div className='rounded-lg border border-dashed border-border py-14 text-center text-sm text-muted-foreground'>
-            {posts?.data.length === 0
-              ? '还没有任何文章，点击上方「新建文章」开始创作吧'
-              : '没有符合当前筛选条件的文章'}
-          </div>
-        ) : (
-          <div
-            className={cn(
-              'grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4',
-              isFetching && 'opacity-80',
-            )}
-          >
-            {filteredPosts.map((post) => {
-              return (
-                <div key={post.id} className='group relative min-w-0'>
-                  <ContextMenu>
-                    <ContextMenuTrigger
-                      render={
-                        <Link
-                          to='/studio/posts/upsert/$id'
-                          params={{ id: post.id }}
-                          className='block h-full min-w-0'
-                        >
-                          <PostCard className='h-full' post={post} />
-                        </Link>
-                      }
-                    />
-                    <ContextMenuPopup>
-                      <ContextMenuItem
-                        render={<Link to='/studio/posts/upsert/$id' params={{ id: post.id }} />}
-                      >
-                        <IconPencil className='size-4' />
-                        编辑文章
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        onClick={() => handleTogglePublish(post.id, post.published)}
-                      >
-                        {post.published ? <IconEyeOff className='size-4' /> : <IconSend className='size-4' />}
-                        {post.published ? '转为草稿' : '立即发布'}
-                      </ContextMenuItem>
-                      <ContextMenuItem onClick={() => handleSelectDeletePost(post.id)}>
-                        <IconTrash className='size-4' />
-                        删除文章
-                      </ContextMenuItem>
-                    </ContextMenuPopup>
-                  </ContextMenu>
-
-                  <div className='absolute top-2 right-2 z-10'>
-                    <Menu>
-                      <MenuTrigger
+          {filteredPosts.length === 0 ? (
+            <div className='rounded-lg border border-dashed border-border py-14 text-center text-sm text-muted-foreground'>
+              {posts?.data.length === 0
+                ? '还没有任何文章，点击上方「新建文章」开始创作吧'
+                : '没有符合当前筛选条件的文章'}
+            </div>
+          ) : (
+            <div
+              className={cn(
+                'grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-4',
+                isFetching && 'opacity-80',
+              )}
+            >
+              {filteredPosts.map((post) => {
+                return (
+                  <div key={post.id} className='group relative min-w-0'>
+                    <ContextMenu>
+                      <ContextMenuTrigger
                         render={
-                          <Button
-                            type='button'
-                            size='icon-xs'
-                            variant='secondary'
-                            aria-label='文章操作'
-                            className='bg-popover/85 opacity-90 shadow-xs backdrop-blur-xs transition-opacity group-hover:opacity-100 sm:opacity-0 sm:focus-visible:opacity-100'
-                          />
-                        }
-                      >
-                        <IconDots className='size-3.5' />
-                      </MenuTrigger>
-                      <MenuPopup align='end' side='bottom' sideOffset={4} className='min-w-36 rounded-lg'>
-                        <MenuItem
-                          render={<Link to='/studio/posts/upsert/$id' params={{ id: post.id }} />}
-                          className='text-sm'
-                        >
-                          <IconPencil className='size-3.5' />
-                          编辑文章
-                        </MenuItem>
-                        {post.published ? (
-                          <MenuItem
-                            render={
-                              <a
-                                href={`/blog/${post.id}`}
-                                target='_blank'
-                                rel='noreferrer'
-                              />
-                            }
-                            className='text-sm'
+                          <Link
+                            to='/studio/posts/upsert/$id'
+                            params={{ id: post.id }}
+                            className='block h-full min-w-0'
                           >
-                            <IconExternalLink className='size-3.5' />
-                            查看线上文章
-                          </MenuItem>
-                        ) : null}
-                        <MenuItem
-                          onClick={() => handleCopyLink(post.id)}
-                          className='text-sm'
+                            <PostCard className='h-full' post={post} />
+                          </Link>
+                        }
+                      />
+                      <ContextMenuPopup>
+                        <ContextMenuItem
+                          render={<Link to='/studio/posts/upsert/$id' params={{ id: post.id }} />}
                         >
-                          <IconCopy className='size-3.5' />
-                          复制链接
-                        </MenuItem>
-                        <MenuItem
+                          <IconPencil className='size-4' />
+                          编辑文章
+                        </ContextMenuItem>
+                        <ContextMenuItem
                           onClick={() => handleTogglePublish(post.id, post.published)}
-                          className='text-sm'
                         >
                           {post.published ? (
-                            <IconEyeOff className='size-3.5' />
+                            <IconEyeOff className='size-4' />
                           ) : (
-                            <IconSend className='size-3.5' />
+                            <IconSend className='size-4' />
                           )}
                           {post.published ? '转为草稿' : '立即发布'}
-                        </MenuItem>
-                        <MenuSeparator />
-                        <MenuItem
-                          onClick={() => handleSelectDeletePost(post.id)}
-                          className='text-sm text-destructive'
-                        >
-                          <IconTrash className='size-3.5' />
+                        </ContextMenuItem>
+                        <ContextMenuItem onClick={() => handleSelectDeletePost(post.id)}>
+                          <IconTrash className='size-4' />
                           删除文章
-                        </MenuItem>
-                      </MenuPopup>
-                    </Menu>
+                        </ContextMenuItem>
+                      </ContextMenuPopup>
+                    </ContextMenu>
+
+                    <div className='absolute top-2 right-2 z-10'>
+                      <Menu>
+                        <MenuTrigger
+                          render={
+                            <Button
+                              type='button'
+                              size='icon-xs'
+                              variant='secondary'
+                              aria-label='文章操作'
+                              className='bg-popover/85 opacity-90 shadow-xs backdrop-blur-xs transition-opacity group-hover:opacity-100 sm:opacity-0 sm:focus-visible:opacity-100'
+                            />
+                          }
+                        >
+                          <IconDots className='size-3.5' />
+                        </MenuTrigger>
+                        <MenuPopup
+                          align='end'
+                          side='bottom'
+                          sideOffset={4}
+                          className='min-w-36 rounded-lg'
+                        >
+                          <MenuItem
+                            render={<Link to='/studio/posts/upsert/$id' params={{ id: post.id }} />}
+                            className='text-sm'
+                          >
+                            <IconPencil className='size-3.5' />
+                            编辑文章
+                          </MenuItem>
+                          {post.published ? (
+                            <MenuItem
+                              render={
+                                <a href={`/blog/${post.id}`} target='_blank' rel='noreferrer' />
+                              }
+                              className='text-sm'
+                            >
+                              <IconExternalLink className='size-3.5' />
+                              查看线上文章
+                            </MenuItem>
+                          ) : null}
+                          <MenuItem onClick={() => handleCopyLink(post.id)} className='text-sm'>
+                            <IconCopy className='size-3.5' />
+                            复制链接
+                          </MenuItem>
+                          <MenuItem
+                            onClick={() => handleTogglePublish(post.id, post.published)}
+                            className='text-sm'
+                          >
+                            {post.published ? (
+                              <IconEyeOff className='size-3.5' />
+                            ) : (
+                              <IconSend className='size-3.5' />
+                            )}
+                            {post.published ? '转为草稿' : '立即发布'}
+                          </MenuItem>
+                          <MenuSeparator />
+                          <MenuItem
+                            onClick={() => handleSelectDeletePost(post.id)}
+                            className='text-sm text-destructive'
+                          >
+                            <IconTrash className='size-3.5' />
+                            删除文章
+                          </MenuItem>
+                        </MenuPopup>
+                      </Menu>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

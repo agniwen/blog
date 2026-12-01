@@ -51,7 +51,9 @@ export const aiRouter = factory
     if (!response.ok) {
       const errorText = await response.text().catch(() => '');
       return c.json(
-        { message: `AI 服务请求失败 (${response.status})${errorText ? `: ${errorText.slice(0, 120)}` : ''}` },
+        {
+          message: `AI 服务请求失败 (${response.status})${errorText ? `: ${errorText.slice(0, 120)}` : ''}`,
+        },
         502,
       );
     }

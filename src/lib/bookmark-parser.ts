@@ -164,7 +164,10 @@ function getTextContent(node: Element): string {
   return text.trim();
 }
 
-function walkElements(nodes: ReturnType<typeof parseDocument>['children'], visit: (el: Element) => void) {
+function walkElements(
+  nodes: ReturnType<typeof parseDocument>['children'],
+  visit: (el: Element) => void,
+) {
   for (const node of nodes) {
     if (node instanceof Element) {
       visit(node);
