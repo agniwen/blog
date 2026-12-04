@@ -50,7 +50,7 @@ test.skipIf(!baseUrl)(
     assert.match(await cssResponse.text(), /--color-background/);
     const fontCss = await request(fontStylesheet, 200);
     assert.match(fontCss.headers.get('content-type'), /text\/css/);
-    assert.match(await fontCss.text(), /font-display:swap/);
+    assert.match(await fontCss.text(), /font-display:\s*swap\b/);
     assert.match(home, /<h1\b[^>]*>Hi, I(?:&#x27;|&#39;|&apos;|')m (?:<!-- -->)?wen<\/h1>/);
     assert.match(home, /home-avatar/);
     assert.match(home, /<a\b[^>]*href="\/rss\.xml"[^>]*aria-label="RSS"/);

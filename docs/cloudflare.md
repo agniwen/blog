@@ -43,7 +43,7 @@ TEST_BASE_URL=http://localhost:3000 bun run test:http
 
 ## 迁移兼容性
 
-Drizzle ORM / Kit 配对固定 `1.0.0-rc.4`；Better Auth 的 `@better-auth/drizzle-adapter/relations-v2` 显式传 schema，Drizzle 连接传 relations。
+Drizzle ORM / Kit 固定为同一个 Relations v2 版本（见 `package.json`）；Better Auth 的 `@better-auth/drizzle-adapter/relations-v2` 显式传 schema，Drizzle 连接传 relations。
 
 既有 SQLite 文件继续保存在 `drizzle/d1/<timestamp>/migration.sql`，快照和 SQL 内容未重写。`wrangler.jsonc` 的 `d1_databases` 显式配置此 `migrations_dir` / `migrations_pattern`，保留 Wrangler 的 `d1_migrations` 历史。历史 PostgreSQL 文件仍在 `drizzle/migrations`，不应用到 D1。
 

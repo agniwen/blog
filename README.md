@@ -57,6 +57,6 @@ HTTP smoke 覆盖 SSR、样式、已发布文章、sitemap、404、私有页面�
 
 `bun run deploy` 使用 `bun run build:cloudflare && bun x wrangler deploy`。该命令复用 `wrangler.jsonc` 中的现有资源并上传构建产物，不自动应用数据库迁移。先阅读 [Cloudflare 说明](docs/cloudflare.md)，核对账户、D1、域名与迁移状态。
 
-Drizzle ORM / Kit 继续配对固定 `1.0.0-rc.4`，Better Auth 使用 `@better-auth/drizzle-adapter/relations-v2` 并显式传 schema。保留 `drizzle/d1` 的既有迁移内容与名称，通过项目 `db:generate` / `db:migrate` 命令管理。历史 PostgreSQL 文件保留于 `drizzle/migrations`。
+Drizzle ORM / Kit 固定为同一个 Relations v2 版本（见 `package.json`）；Better Auth、Drizzle adapter 和 schema CLI 同步升级。Better Auth 使用 `@better-auth/drizzle-adapter/relations-v2` 并显式传 schema。保留 `drizzle/d1` 的既有迁移内容与名称，通过项目 `db:generate` / `db:migrate` 命令管理。历史 PostgreSQL 文件保留于 `drizzle/migrations`。
 
 [设计约定](docs/design.md) · [Cloudflare 说明](docs/cloudflare.md)
