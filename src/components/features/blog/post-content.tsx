@@ -44,6 +44,7 @@ import { cn } from '~/lib/utils';
 
 import { ArticleBody, prepareArticleBody } from './article-body';
 
+import '~/styles/variables.css';
 import '~/components/tiptap/node/blockquote-node/blockquote-node.css';
 import '~/components/tiptap/node/code-block-node/code-block-node.css';
 import '~/components/tiptap/node/horizontal-rule-node/horizontal-rule-node.css';

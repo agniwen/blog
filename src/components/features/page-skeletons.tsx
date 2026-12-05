@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 
-import { PostHeader } from '~/components/features/blog/post-header';
 import { AdminContainer } from '~/components/features/studio/admin-container';
 import { Skeleton } from '~/components/ui/skeleton';
 import type { PostSummary } from '~/lib/api';
+import { clientEnv } from '~/lib/client-env';
 
 import { PostContentLoader, PostListLoader } from './post-loader';
 
@@ -41,7 +41,36 @@ export function BlogPostSkeleton() {
 
   return (
     <div className='article-container pt-20 sm:pt-24' role='status' aria-label='正在加载文章'>
-      <PostHeader title={cachedTitle} />
+      <header className='article-sticky-header pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] z-20 sm:top-[calc(1.25rem+env(safe-area-inset-top))]'>
+        <div className='mx-auto flex min-h-10 w-full max-w-[calc(var(--article-width)+var(--article-gutter)*2)] items-center justify-between gap-3 px-4'>
+          <div className='pointer-events-auto -ml-2 shrink-0'>
+            <Link
+              to='/'
+              viewTransition
+              aria-label='返回首页'
+              className='inline-flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-foreground'
+            >
+              <span className='home-avatar size-6 shrink-0'>
+                <img
+                  src={clientEnv.NEXT_PUBLIC_AVATAR_URL}
+                  width={24}
+                  height={24}
+                  decoding='async'
+                  className='pointer-events-none size-full shrink-0 object-cover'
+                  alt='avatar'
+                />
+              </span>
+              {cachedTitle ? (
+                <span className='text-left text-sm leading-snug font-medium whitespace-nowrap text-foreground/90'>
+                  {cachedTitle}
+                </span>
+              ) : (
+                <Skeleton className='h-4 w-28 rounded-sm' />
+              )}
+            </Link>
+          </div>
+        </div>
+      </header>
       <PostContentLoader />
     </div>
   );

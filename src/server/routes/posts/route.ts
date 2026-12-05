@@ -10,6 +10,22 @@ import { authMiddleware } from '~/server/middleware/auth';
 
 import { postsCreateSchema, postsDetailSchema, postsUpdateSchema } from './schema';
 
+const PUBLIC_LIST_CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400';
+
+async function purgePublicHomeCache(requestUrl: string): Promise<void> {
+  if (typeof caches === 'undefined' || !('default' in caches)) return;
+  try {
+    const cache = (caches as unknown as { default: Cache }).default;
+    const origin = new URL(requestUrl).origin;
+    await Promise.all([
+      cache.delete(new Request(`${origin}/`, { method: 'GET' })),
+      cache.delete(new Request(`${origin}/api/posts/public`, { method: 'GET' })),
+    ]);
+  } catch {
+    /* Ignore cache purge errors outside Worker runtime. */
+  }
+}
+
 export const postsRouter = factory
   .createApp()
   // 管理端获取全部文章列表
@@ -36,7 +52,7 @@ export const postsRouter = factory
         tags: { columns: { id: true, name: true } },
       },
     });
-    c.header('Cache-Control', 'no-store');
+    c.header('Cache-Control', PUBLIC_LIST_CACHE_CONTROL);
     return c.json(success(list));
   })
   // 公开文章详情查询：仅返回已发布文章正文，草稿或缺失返回 404
@@ -70,6 +86,7 @@ export const postsRouter = factory
           .returning(),
         c.var.db.insert(postTags).values(uniqueTagIds.map((tagId) => ({ postId: id, tagId }))),
       ]);
+      await purgePublicHomeCache(c.req.url);
       return c.json(success(res));
     }
 
@@ -77,6 +94,7 @@ export const postsRouter = factory
       .insert(posts)
       .values({ id, ...data })
       .returning();
+    await purgePublicHomeCache(c.req.url);
     return c.json(success(res));
   })
   // 修改文章
@@ -97,10 +115,12 @@ export const postsRouter = factory
           deleteTagsQuery,
           c.var.db.insert(postTags).values(uniqueTagIds.map((tagId) => ({ postId: id, tagId }))),
         ]);
+        await purgePublicHomeCache(c.req.url);
         return c.json(success(res));
       }
 
       const [[res]] = await c.var.db.batch([updateQuery, deleteTagsQuery]);
+      await purgePublicHomeCache(c.req.url);
       return c.json(success(res));
     }
 
@@ -112,6 +132,7 @@ export const postsRouter = factory
       })
       .where(eq(posts.id, id))
       .returning();
+    await purgePublicHomeCache(c.req.url);
     return c.json(success(res));
   })
   // 管理端获取文章详情（含草稿与编辑用 JSON 内容）
@@ -135,5 +156,6 @@ export const postsRouter = factory
       c.var.db.delete(comments).where(eq(comments.postId, id)),
       c.var.db.delete(posts).where(eq(posts.id, id)).returning(),
     ]);
+    await purgePublicHomeCache(c.req.url);
     return c.json(success(deleted));
   });

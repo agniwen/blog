@@ -8,14 +8,16 @@ import {
   clamp01,
   DARK_PALETTE,
   LIGHT_PALETTE,
-  mixRgb,
-  sampleStillCell,
+  type MutableStillCell,
+  sampleCloudDensity,
+  sampleStillCellInto,
 } from '~/components/features/blog/ascii-sky-field';
 
-const IDLE_FRAME_MS = 1000 / 24;
+const IDLE_FRAME_MS = 1000 / 15;
 const ACTIVE_FRAME_MS = 1000 / 50;
 const WAKE_RADIUS = 2.5;
 const WAKE_DECAY_MS = 900;
+const INITIAL_DRAW_DELAY_MS = 50;
 
 function pickWakeGlyph(angle: number, strength: number): string {
   if (strength < 0.22) return ':';
@@ -49,15 +51,19 @@ export function HomeAsciiSky() {
     let dpr = 1;
     let wakeStrength = new Float32Array(0);
     let wakeAngle = new Float32Array(0);
+    let densityGrid = new Float32Array(0);
     let hasActiveWake = false;
+    const cellScratch: MutableStillCell = { r: 0, g: 0, b: 0, glyph: ' ', ink: '' };
 
     let isDark = document.documentElement.classList.contains('dark');
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let prefersReducedMotion = reducedMotionQuery.matches;
     let isVisible = document.visibilityState !== 'hidden';
     let isNearViewport = false;
+    let hasMountedPaint = false;
 
     let rafId: number | null = null;
+    let initTimerId: number | null = null;
     let lastDrawTime = 0;
     let simTime = 0;
     let lastTickTime = performance.now();
@@ -81,6 +87,7 @@ export function HomeAsciiSky() {
         rows = nextRows;
         wakeStrength = new Float32Array(cols * rows);
         wakeAngle = new Float32Array(cols * rows);
+        densityGrid = new Float32Array(cols * rows);
         hasActiveWake = false;
       }
     };
@@ -119,34 +126,71 @@ export function HomeAsciiSky() {
 
       for (let row = 0; row < rows; row++) {
         const ny = (row + 0.5) * invRows;
+        const rowOffset = row * cols;
+        for (let col = 0; col < cols; col++) {
+          densityGrid[rowOffset + col] = sampleCloudDensity((col + 0.5) * invCols, ny, drift);
+        }
+      }
+
+      const upperRowOffset = Math.max(1, Math.round(0.14 * rows));
+      let lastFillStyle = '';
+
+      for (let row = 0; row < rows; row++) {
+        const ny = (row + 0.5) * invRows;
         const cellY = row * CELL_H;
         const textY = cellY + CELL_H * 0.54;
+        const rowOffset = row * cols;
+        const upperOffset = Math.max(0, row - upperRowOffset) * cols;
 
         for (let col = 0; col < cols; col++) {
           const nx = (col + 0.5) * invCols;
-          const idx = row * cols + col;
-          const still = sampleStillCell(nx, ny, palette, drift);
-          let bg = still.bg;
-          let glyph = still.glyph;
-          let inkStyle = still.ink;
+          const idx = rowOffset + col;
+          sampleStillCellInto(
+            cellScratch,
+            nx,
+            ny,
+            densityGrid[idx] ?? 0,
+            densityGrid[upperOffset + col] ?? 0,
+            palette,
+            drift,
+          );
+
+          let r = cellScratch.r;
+          let g = cellScratch.g;
+          let b = cellScratch.b;
+          let glyph = cellScratch.glyph;
+          let inkStyle = cellScratch.ink;
 
           const wake = wakeStrength[idx];
           if (wake > 0) {
-            bg = mixRgb(bg, palette.wakeTint, wake * 0.52);
+            const k = clamp01(wake * 0.52);
+            r = Math.round(r + (palette.wakeTint.r - r) * k);
+            g = Math.round(g + (palette.wakeTint.g - g) * k);
+            b = Math.round(b + (palette.wakeTint.b - b) * k);
           }
 
           const cellX = col * CELL_W;
-          ctx.fillStyle = `rgb(${bg.r}, ${bg.g}, ${bg.b})`;
+          const bgStyle = `rgb(${r}, ${g}, ${b})`;
+          if (bgStyle !== lastFillStyle) {
+            ctx.fillStyle = bgStyle;
+            lastFillStyle = bgStyle;
+          }
           ctx.fillRect(cellX + 0.5, cellY + 0.5, CELL_W - 1, CELL_H - 1);
 
           if (wake > 0.12) {
             glyph = pickWakeGlyph(wakeAngle[idx] ?? 0, wake);
-            const alpha = clamp01(0.28 + wake * 0.45);
-            inkStyle = `rgba(${palette.wakeInkRgb}, ${alpha.toFixed(2)})`;
+            const wakeIdx = Math.min(
+              palette.wakeInkTable.length - 1,
+              Math.round(clamp01(wake) * (palette.wakeInkTable.length - 1)),
+            );
+            inkStyle = palette.wakeInkTable[wakeIdx] ?? palette.wakeInkTable[0]!;
           }
 
           if (glyph !== ' ') {
-            ctx.fillStyle = inkStyle;
+            if (inkStyle !== lastFillStyle) {
+              ctx.fillStyle = inkStyle;
+              lastFillStyle = inkStyle;
+            }
             ctx.fillText(glyph, cellX + CELL_W * 0.5, textY);
           }
         }
@@ -237,15 +281,38 @@ export function HomeAsciiSky() {
 
     const syncRendering = () => {
       if (!isVisible || !isNearViewport) {
+        if (initTimerId !== null) {
+          window.clearTimeout(initTimerId);
+          initTimerId = null;
+        }
         stopLoop();
         prevPointer = null;
-      } else if (prefersReducedMotion) {
-        stopLoop();
-        drawFrame(0);
-      } else {
-        drawFrame(0);
-        startLoop();
+        return;
       }
+
+      const renderNow = () => {
+        hasMountedPaint = true;
+        if (prefersReducedMotion) {
+          stopLoop();
+          drawFrame(0);
+        } else {
+          drawFrame(0);
+          startLoop();
+        }
+      };
+
+      if (!hasMountedPaint) {
+        if (initTimerId !== null) return;
+        initTimerId = window.setTimeout(() => {
+          initTimerId = null;
+          if (!isVisible || !isNearViewport) return;
+          renderNow();
+          container.dataset.ready = 'true';
+        }, INITIAL_DRAW_DELAY_MS);
+        return;
+      }
+
+      renderNow();
     };
 
     const handleVisibilityChange = () => {
@@ -272,7 +339,7 @@ export function HomeAsciiSky() {
       ([entry]) => {
         isNearViewport = entry.isIntersecting;
         syncRendering();
-        if (isNearViewport) container.dataset.ready = 'true';
+        if (isNearViewport && hasMountedPaint) container.dataset.ready = 'true';
       },
       { rootMargin: '80px 0px' },
     );
@@ -297,6 +364,10 @@ export function HomeAsciiSky() {
     resize();
 
     return () => {
+      if (initTimerId !== null) {
+        window.clearTimeout(initTimerId);
+        initTimerId = null;
+      }
       stopLoop();
       viewportObserver.disconnect();
       resizeObserver.disconnect();

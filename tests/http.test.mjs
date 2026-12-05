@@ -20,8 +20,10 @@ test.skipIf(!baseUrl)(
       request('/', 200),
       request('/api/posts/public', 200),
     ]);
-    assert.match(homeResponse.headers.get('cache-control'), /\bno-store\b/);
-    assert.match(postsResponse.headers.get('cache-control'), /\bno-store\b/);
+    assert.match(homeResponse.headers.get('cache-control'), /\bpublic\b/);
+    assert.match(homeResponse.headers.get('cache-control'), /\bs-maxage=60\b/);
+    assert.match(postsResponse.headers.get('cache-control'), /\bpublic\b/);
+    assert.match(postsResponse.headers.get('cache-control'), /\bs-maxage=60\b/);
     const home = await homeResponse.text();
     const { data: posts } = await postsResponse.json();
     assert.match(home, /<html[^>]*\blang="zh-CN"/);

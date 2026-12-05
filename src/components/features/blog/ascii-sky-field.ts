@@ -25,6 +25,21 @@ export interface SkyPalette {
   skyInkAlphaMax: number;
   cloudInkAlphaMin: number;
   cloudInkAlphaMax: number;
+  skyInkTable: readonly string[];
+  cloudInkTable: readonly string[];
+  wakeInkTable: readonly string[];
+}
+
+const INK_STEPS = 16;
+
+function buildAlphaTable(rgb: string, minAlpha: number, maxAlpha: number): string[] {
+  const table: string[] = [];
+  for (let i = 0; i < INK_STEPS; i++) {
+    const t = i / (INK_STEPS - 1);
+    const alpha = minAlpha + (maxAlpha - minAlpha) * t;
+    table.push(`rgba(${rgb}, ${alpha.toFixed(2)})`);
+  }
+  return table;
 }
 
 export const LIGHT_PALETTE: SkyPalette = {
@@ -41,6 +56,9 @@ export const LIGHT_PALETTE: SkyPalette = {
   skyInkAlphaMax: 0.4,
   cloudInkAlphaMin: 0.18,
   cloudInkAlphaMax: 0.42,
+  skyInkTable: buildAlphaTable('40, 107, 189', 0.22, 0.4),
+  cloudInkTable: buildAlphaTable('82, 114, 145', 0.18, 0.42),
+  wakeInkTable: buildAlphaTable('33, 91, 165', 0.28, 0.73),
 };
 
 export const DARK_PALETTE: SkyPalette = {
@@ -57,6 +75,9 @@ export const DARK_PALETTE: SkyPalette = {
   skyInkAlphaMax: 0.46,
   cloudInkAlphaMin: 0.24,
   cloudInkAlphaMax: 0.46,
+  skyInkTable: buildAlphaTable('176, 210, 245', 0.24, 0.46),
+  cloudInkTable: buildAlphaTable('176, 210, 245', 0.24, 0.46),
+  wakeInkTable: buildAlphaTable('205, 228, 252', 0.28, 0.73),
 };
 
 export interface StillCell {
@@ -90,8 +111,9 @@ export function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
 }
 
 function hash2D(ix: number, iy: number): number {
-  const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
-  return n - Math.floor(n);
+  let h = Math.imul(ix | 0, 374761393) + Math.imul(iy | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
 function valueNoise(x: number, y: number): number {
@@ -133,46 +155,64 @@ export function sampleCloudDensity(nx: number, ny: number, drift: number): numbe
   return smoothstep(0.46, 0.78, base * altitudeEnvelope);
 }
 
-function skyBase(ny: number, palette: SkyPalette): Rgb {
-  return ny < 0.5
-    ? mixRgb(palette.skyTop, palette.skyMid, ny * 2)
-    : mixRgb(palette.skyMid, palette.skyBottom, (ny - 0.5) * 2);
+export interface MutableStillCell {
+  r: number;
+  g: number;
+  b: number;
+  glyph: string;
+  ink: string;
 }
 
-/** First-frame cell color and glyph. `drift` is 0 until the canvas starts animating. */
-export function sampleStillCell(nx: number, ny: number, palette: SkyPalette, drift = 0): StillCell {
-  const density = sampleCloudDensity(nx, ny, drift);
-  const upperDensity = sampleCloudDensity(nx, Math.max(0, ny - 0.14), drift);
+/** Zero-allocation cell sampler using precomputed cloud density values. */
+export function sampleStillCellInto(
+  out: MutableStillCell,
+  nx: number,
+  ny: number,
+  density: number,
+  upperDensity: number,
+  palette: SkyPalette,
+  drift = 0,
+): void {
   const shade = clamp01(0.5 + (upperDensity - density) * 1.35);
-  const bg = mixRgb(
-    skyBase(ny, palette),
-    mixRgb(palette.cloudHighlight, palette.cloudShadow, shade),
-    density,
-  );
+
+  const skyK = ny < 0.5 ? ny * 2 : (ny - 0.5) * 2;
+  const skyA = ny < 0.5 ? palette.skyTop : palette.skyMid;
+  const skyB = ny < 0.5 ? palette.skyMid : palette.skyBottom;
+  const skyR = skyA.r + (skyB.r - skyA.r) * skyK;
+  const skyG = skyA.g + (skyB.g - skyA.g) * skyK;
+  const skyBCh = skyA.b + (skyB.b - skyA.b) * skyK;
+
+  const cloudR =
+    palette.cloudHighlight.r + (palette.cloudShadow.r - palette.cloudHighlight.r) * shade;
+  const cloudG =
+    palette.cloudHighlight.g + (palette.cloudShadow.g - palette.cloudHighlight.g) * shade;
+  const cloudB =
+    palette.cloudHighlight.b + (palette.cloudShadow.b - palette.cloudHighlight.b) * shade;
+
+  out.r = Math.round(skyR + (cloudR - skyR) * density);
+  out.g = Math.round(skyG + (cloudG - skyG) * density);
+  out.b = Math.round(skyBCh + (cloudB - skyBCh) * density);
 
   if (density > 0.16) {
     const detail = valueNoise(nx * 18 - drift * 1.4, ny * 14);
-    let glyph: string;
     if (density > 0.65 && shade < 0.45) {
       const gIdx = Math.min(
         CLOUD_CORE_GLYPHS.length - 1,
         Math.floor(detail * CLOUD_CORE_GLYPHS.length),
       );
-      glyph = CLOUD_CORE_GLYPHS[gIdx] ?? ' ';
+      out.glyph = CLOUD_CORE_GLYPHS[gIdx] ?? ' ';
     } else {
       const edgeFactor = clamp01((1 - density) * 0.55 + shade * 0.55 + detail * 0.25);
       const gIdx = Math.min(
         CLOUD_EDGE_GLYPHS.length - 1,
         Math.floor(edgeFactor * CLOUD_EDGE_GLYPHS.length),
       );
-      glyph = CLOUD_EDGE_GLYPHS[gIdx] ?? ':';
+      out.glyph = CLOUD_EDGE_GLYPHS[gIdx] ?? ':';
     }
-    const alpha = lerp(
-      palette.cloudInkAlphaMin,
-      palette.cloudInkAlphaMax,
-      clamp01(shade * 0.7 + (1 - density) * 0.3),
-    );
-    return { bg, glyph, ink: `rgba(${palette.cloudInkRgb}, ${alpha.toFixed(2)})` };
+    const t = clamp01(shade * 0.7 + (1 - density) * 0.3);
+    const inkIdx = Math.min(INK_STEPS - 1, Math.round(t * (INK_STEPS - 1)));
+    out.ink = palette.cloudInkTable[inkIdx] ?? palette.cloudInkTable[0]!;
+    return;
   }
 
   const skyDetail = valueNoise(nx * 16 + drift * 0.6, ny * 12);
@@ -180,7 +220,16 @@ export function sampleStillCell(nx: number, ny: number, palette: SkyPalette, dri
     SKY_GLYPHS.length - 1,
     Math.floor(clamp01(skyDetail * 0.85 + (1 - ny) * 0.2) * SKY_GLYPHS.length),
   );
-  const glyph = SKY_GLYPHS[gIdx] ?? ' ';
-  const alpha = lerp(palette.skyInkAlphaMin, palette.skyInkAlphaMax, skyDetail);
-  return { bg, glyph, ink: `rgba(${palette.skyInkRgb}, ${alpha.toFixed(2)})` };
+  out.glyph = SKY_GLYPHS[gIdx] ?? ' ';
+  const inkIdx = Math.min(INK_STEPS - 1, Math.round(skyDetail * (INK_STEPS - 1)));
+  out.ink = palette.skyInkTable[inkIdx] ?? palette.skyInkTable[0]!;
+}
+
+/** First-frame cell color and glyph. `drift` is 0 until the canvas starts animating. */
+export function sampleStillCell(nx: number, ny: number, palette: SkyPalette, drift = 0): StillCell {
+  const out: MutableStillCell = { r: 0, g: 0, b: 0, glyph: ' ', ink: '' };
+  const density = sampleCloudDensity(nx, ny, drift);
+  const upperDensity = sampleCloudDensity(nx, Math.max(0, ny - 0.14), drift);
+  sampleStillCellInto(out, nx, ny, density, upperDensity, palette, drift);
+  return { bg: { r: out.r, g: out.g, b: out.b }, glyph: out.glyph, ink: out.ink };
 }

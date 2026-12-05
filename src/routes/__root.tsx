@@ -1,10 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { type ComponentType, type PropsWithChildren, useEffect, useState } from 'react';
 
 import NotFound from '~/components/features/not-found';
 import { PageError } from '~/components/features/page-error';
 import { Background } from '~/components/ui/background';
-import { ToastProvider } from '~/components/ui/toast';
 import {
   buildHomeOgUrl,
   getSiteOrigin,
@@ -15,6 +15,27 @@ import {
 } from '~/lib/site-meta';
 
 import '~/styles/app.css';
+
+function DeferredToaster() {
+  const [Provider, setProvider] = useState<ComponentType<
+    PropsWithChildren<{ position?: 'top-center' }>
+  > | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void import('~/components/ui/toast').then((mod) => {
+      if (!cancelled) {
+        setProvider(() => mod.ToastProvider);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!Provider) return null;
+  return <Provider position='top-center'>{null}</Provider>;
+}
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => {
@@ -49,8 +70,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           title: `${SITE_TITLE} RSS`,
           href: '/rss.xml',
         },
-        { rel: 'preconnect', href: 'https://cdn.jsdelivr.net', crossOrigin: 'anonymous' },
-        { rel: 'stylesheet', href: '/fonts/misans-4.1.0.css' },
+        { rel: 'preload', as: 'style', href: '/fonts/misans-4.1.0.css' },
       ],
     };
   },
@@ -60,12 +80,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: ({ children }) => (
     <html suppressHydrationWarning lang='zh-CN'>
       <head>
+        <link rel='preconnect' href='https://cdn.jsdelivr.net' crossOrigin='anonymous' />
         <HeadContent />
+        <noscript>
+          <link rel='stylesheet' href='/fonts/misans-4.1.0.css' />
+        </noscript>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var h='/fonts/misans-4.1.0.css';if(document.querySelector('link[rel="stylesheet"][href="'+h+'"]'))return;var l=document.createElement('link');l.rel='stylesheet';l.href=h;l.media='print';l.onload=function(){l.media='all'};document.head.appendChild(l);})();`,
+          }}
+        />
       </head>
       <body className='relative antialiased'>
-        <ToastProvider position='top-center'>
-          <div className='relative isolate min-h-svh'>{children}</div>
-        </ToastProvider>
+        <div className='relative isolate min-h-svh'>{children}</div>
+        <DeferredToaster />
         <Background />
         <Scripts />
       </body>

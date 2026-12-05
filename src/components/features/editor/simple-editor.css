@@ -1,3 +1,5 @@
+@import '../../../styles/variables.css';
+
 body {
   --tt-toolbar-height: 44px;
   --tt-theme-text: var(--tt-gray-light-900);

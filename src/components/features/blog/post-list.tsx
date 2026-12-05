@@ -12,8 +12,29 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { TimeDisplay } from '~/components/ui/time-display';
 import { fetchPublicPosts, type PostSummary } from '~/lib/api';
+
+const HOME_DATE_FORMATTER = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function formatHomeDate(value: Date | string): { iso: string; label: string } {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return { iso: '', label: '-' };
+  }
+  const parts = HOME_DATE_FORMATTER.formatToParts(date);
+  const year = parts.find((part) => part.type === 'year')?.value ?? '';
+  const month = parts.find((part) => part.type === 'month')?.value ?? '';
+  const day = parts.find((part) => part.type === 'day')?.value ?? '';
+  return {
+    iso: date.toISOString(),
+    label: `${year}年${month}月${day}日`,
+  };
+}
 
 const POINTER_OFFSET_X = 14;
 const POINTER_OFFSET_Y = 12;
@@ -303,35 +324,39 @@ export function PostList() {
           }
         }}
       >
-        {filteredPosts?.map((post) => (
-          <div key={post.id} className='py-1 first:pt-0 last:pb-0'>
-            <Link
-              to='/blog/$id'
-              params={{ id: post.id }}
-              preload='intent'
-              viewTransition
-              onPointerEnter={(event) => {
-                if (event.pointerType === 'mouse') {
-                  previewRef.current?.enter(post, event.clientX, event.clientY);
-                }
-              }}
-              onFocus={(event) => {
-                if (event.currentTarget.matches(':focus-visible')) {
-                  previewRef.current?.focus(post, event.currentTarget.getBoundingClientRect());
-                }
-              }}
-              onBlur={() => previewRef.current?.leave()}
-              className='group -mx-3 flex items-baseline justify-between gap-4 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-accent/45 motion-reduce:transition-none'
-            >
-              <h2 className='text-[15px] font-medium text-foreground'>{post.title}</h2>
-              <TimeDisplay
-                value={post.createdAt}
-                options={{ format: 'YYYY年MM月DD日' }}
-                className='shrink-0 text-xs text-nowrap text-muted-foreground/75 tabular-nums'
-              />
-            </Link>
-          </div>
-        ))}
+        {filteredPosts?.map((post) => {
+          const { iso, label } = formatHomeDate(post.createdAt);
+          return (
+            <div key={post.id} className='py-1 first:pt-0 last:pb-0'>
+              <Link
+                to='/blog/$id'
+                params={{ id: post.id }}
+                preload='intent'
+                viewTransition
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') {
+                    previewRef.current?.enter(post, event.clientX, event.clientY);
+                  }
+                }}
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible')) {
+                    previewRef.current?.focus(post, event.currentTarget.getBoundingClientRect());
+                  }
+                }}
+                onBlur={() => previewRef.current?.leave()}
+                className='group -mx-3 flex items-baseline justify-between gap-4 rounded-lg px-3 py-2.5 transition-colors duration-150 hover:bg-accent/45 motion-reduce:transition-none'
+              >
+                <h2 className='text-[15px] font-medium text-foreground'>{post.title}</h2>
+                <time
+                  dateTime={iso || undefined}
+                  className='shrink-0 text-xs text-nowrap text-muted-foreground/75 tabular-nums'
+                >
+                  {label}
+                </time>
+              </Link>
+            </div>
+          );
+        })}
         {tag && filteredPosts && filteredPosts.length === 0 ? (
           <p className='py-8 text-center text-sm text-muted-foreground'>该标签下暂无已发布文章</p>
         ) : null}
