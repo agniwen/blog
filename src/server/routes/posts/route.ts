@@ -1,14 +1,13 @@
-import { zValidator } from '@hono/zod-validator';
+import { arktypeValidator } from '@hono/arktype-validator';
 import { createId } from '@paralleldrive/cuid2';
 import { eq } from 'drizzle-orm';
-import { z } from 'zod';
 
 import { comments, posts, postTags } from '~/db/schema';
 import { fail, success } from '~/lib/result';
 import { factory } from '~/server/factory';
 import { authMiddleware } from '~/server/middleware/auth';
 
-import { postsCreateSchema, postsDetailSchema, postsUpdateSchema } from './schema';
+import { jsonValue, postsCreateSchema, postsDetailSchema, postsUpdateSchema } from './schema';
 
 const PUBLIC_LIST_CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400';
 
@@ -56,7 +55,7 @@ export const postsRouter = factory
     return c.json(success(list));
   })
   // 公开文章详情查询：仅返回已发布文章正文，草稿或缺失返回 404
-  .get('/public/:id', zValidator('param', postsDetailSchema), async (c) => {
+  .get('/public/:id', arktypeValidator('param', postsDetailSchema), async (c) => {
     const { id } = c.req.valid('param');
     const post = await c.var.db.query.posts.findFirst({
       columns: { jsonContent: false, textContent: false },
@@ -73,7 +72,7 @@ export const postsRouter = factory
     return c.json(success(post));
   })
   // 创建文章
-  .post('/', authMiddleware, zValidator('json', postsCreateSchema), async (c) => {
+  .post('/', authMiddleware, arktypeValidator('json', postsCreateSchema), async (c) => {
     const { tagIds, ...data } = c.req.valid('json');
     const uniqueTagIds = tagIds ? [...new Set(tagIds)] : [];
     const id = createId();
@@ -98,7 +97,7 @@ export const postsRouter = factory
     return c.json(success(res));
   })
   // 修改文章
-  .put('/', authMiddleware, zValidator('json', postsUpdateSchema), async (c) => {
+  .put('/', authMiddleware, arktypeValidator('json', postsUpdateSchema), async (c) => {
     const { id, tagIds, ...rest } = c.req.valid('json');
     if (tagIds !== undefined) {
       const uniqueTagIds = [...new Set(tagIds)];
@@ -136,7 +135,7 @@ export const postsRouter = factory
     return c.json(success(res));
   })
   // 管理端获取文章详情（含草稿与编辑用 JSON 内容）
-  .get('/:id', authMiddleware, zValidator('param', postsDetailSchema), async (c) => {
+  .get('/:id', authMiddleware, arktypeValidator('param', postsDetailSchema), async (c) => {
     const { id } = c.req.valid('param');
     const post = await c.var.db.query.posts.findFirst({
       where: { id },
@@ -145,11 +144,11 @@ export const postsRouter = factory
       },
     });
     return c.json(
-      success(post ? { ...post, jsonContent: z.json().parse(post.jsonContent) } : null),
+      success(post ? { ...post, jsonContent: jsonValue.assert(post.jsonContent) } : null),
     );
   })
   // 删除文章
-  .delete('/:id', authMiddleware, zValidator('param', postsDetailSchema), async (c) => {
+  .delete('/:id', authMiddleware, arktypeValidator('param', postsDetailSchema), async (c) => {
     const { id } = c.req.valid('param');
     const [, , [deleted]] = await c.var.db.batch([
       c.var.db.delete(postTags).where(eq(postTags.postId, id)),

@@ -1,19 +1,23 @@
-import { zValidator } from '@hono/zod-validator';
+import '~/arktype.config';
+
+import { arktypeValidator } from '@hono/arktype-validator';
 import { createId } from '@paralleldrive/cuid2';
 import { eq } from 'drizzle-orm';
-import { z } from 'zod';
+import { type } from 'arktype';
 
 import { postTags, tags } from '~/db/schema';
 import { success } from '~/lib/result';
 import { factory } from '~/server/factory';
 import { authMiddleware } from '~/server/middleware/auth';
 
-const tagBodySchema = z.object({
-  name: z.string().trim().min(1, '标签名称不能为空').max(40, '标签名称不能超过 40 字'),
+export const tagBodySchema = type({
+  name: type('string.trim').to(
+    type.string.atLeastLength(1, '标签名称不能为空').atMostLength(40, '标签名称不能超过 40 字'),
+  ),
 });
 
-const tagParamSchema = z.object({
-  id: z.string().min(1),
+export const tagParamSchema = type({
+  id: type.string.atLeastLength(1),
 });
 
 export const tagsRouter = factory
@@ -36,7 +40,7 @@ export const tagsRouter = factory
       ),
     );
   })
-  .post('/', authMiddleware, zValidator('json', tagBodySchema), async (c) => {
+  .post('/', authMiddleware, arktypeValidator('json', tagBodySchema), async (c) => {
     const { name } = c.req.valid('json');
     const existing = await c.var.db.query.tags.findFirst({ where: { name } });
     if (existing) {
@@ -57,8 +61,8 @@ export const tagsRouter = factory
   .put(
     '/:id',
     authMiddleware,
-    zValidator('param', tagParamSchema),
-    zValidator('json', tagBodySchema),
+    arktypeValidator('param', tagParamSchema),
+    arktypeValidator('json', tagBodySchema),
     async (c) => {
       const { id } = c.req.valid('param');
       const { name } = c.req.valid('json');
@@ -77,7 +81,7 @@ export const tagsRouter = factory
       return c.json(success(updated));
     },
   )
-  .delete('/:id', authMiddleware, zValidator('param', tagParamSchema), async (c) => {
+  .delete('/:id', authMiddleware, arktypeValidator('param', tagParamSchema), async (c) => {
     const { id } = c.req.valid('param');
     const [, [deleted]] = await c.var.db.batch([
       c.var.db.delete(postTags).where(eq(postTags.tagId, id)),

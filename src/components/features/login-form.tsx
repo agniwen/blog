@@ -1,7 +1,9 @@
+import '~/arktype.config';
+
 import { useForm } from '@tanstack/react-form';
 import { useRouter } from '@tanstack/react-router';
+import { type } from 'arktype';
 import { useState } from 'react';
-import { z } from 'zod';
 
 import { GoogleIcon } from '~/components/features/brand-icons';
 import { Button } from '~/components/ui/button';
@@ -12,9 +14,9 @@ import { toastManager } from '~/components/ui/toast';
 import { authClient } from '~/lib/auth-client';
 import { cn } from '~/lib/utils';
 
-const loginFormSchema = z.object({
-  email: z.email(),
-  password: z.string().min(8),
+export const loginFormSchema = type({
+  email: 'string.email',
+  password: type.string.atLeastLength(8),
 });
 export function LoginForm({ className, ...props }: React.ComponentProps<'form'>) {
   const [isSigningIn, setIsSigningIn] = useState(false);

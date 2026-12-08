@@ -1,24 +1,28 @@
-import { zValidator } from '@hono/zod-validator';
+import '~/arktype.config';
+
+import { arktypeValidator } from '@hono/arktype-validator';
 import { eq } from 'drizzle-orm';
-import { z } from 'zod';
+import { type } from 'arktype';
 
 import { comments } from '~/db/schema';
 import { success } from '~/lib/result';
 import { factory } from '~/server/factory';
 import { authMiddleware, userAuthMiddleware } from '~/server/middleware/auth';
 
-const replySchema = z.object({
-  postId: z.string().min(1),
-  parentId: z.string().min(1).optional(),
-  content: z.string().trim().min(1, '回复内容不能为空').max(10000),
+export const replySchema = type({
+  postId: type.string.atLeastLength(1),
+  'parentId?': type.string.atLeastLength(1),
+  content: type('string.trim').to(
+    type.string.atLeastLength(1, '回复内容不能为空').atMostLength(10000),
+  ),
 });
 
-const commentParamSchema = z.object({
-  id: z.string().min(1),
+export const commentParamSchema = type({
+  id: type.string.atLeastLength(1),
 });
 
-const postParamSchema = z.object({
-  postId: z.string().min(1),
+export const postParamSchema = type({
+  postId: type.string.atLeastLength(1),
 });
 
 export const commentsRouter = factory
@@ -38,7 +42,7 @@ export const commentsRouter = factory
     return c.json(success(list));
   })
   // 公开读取已发布文章的评论列表
-  .get('/public/:postId', zValidator('param', postParamSchema), async (c) => {
+  .get('/public/:postId', arktypeValidator('param', postParamSchema), async (c) => {
     const { postId } = c.req.valid('param');
     const post = await c.var.db.query.posts.findFirst({
       where: { id: postId, published: true },
@@ -57,7 +61,7 @@ export const commentsRouter = factory
     return c.json(success(list));
   })
   // 登录用户发表评论或回复
-  .post('/', userAuthMiddleware, zValidator('json', replySchema), async (c) => {
+  .post('/', userAuthMiddleware, arktypeValidator('json', replySchema), async (c) => {
     if (c.var.user!.banned) {
       return c.json({ message: 'Account is banned' }, 403);
     }
@@ -92,7 +96,7 @@ export const commentsRouter = factory
       .returning();
     return c.json(success(created));
   })
-  .post('/reply', authMiddleware, zValidator('json', replySchema), async (c) => {
+  .post('/reply', authMiddleware, arktypeValidator('json', replySchema), async (c) => {
     const data = c.req.valid('json');
     const [created] = await c.var.db
       .insert(comments)
@@ -106,7 +110,7 @@ export const commentsRouter = factory
       .returning();
     return c.json(success(created));
   })
-  .delete('/:id', userAuthMiddleware, zValidator('param', commentParamSchema), async (c) => {
+  .delete('/:id', userAuthMiddleware, arktypeValidator('param', commentParamSchema), async (c) => {
     const { id } = c.req.valid('param');
     const target = await c.var.db.query.comments.findFirst({
       where: { id },

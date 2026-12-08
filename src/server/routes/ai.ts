@@ -1,19 +1,25 @@
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
+import '~/arktype.config';
+
+import { arktypeValidator } from '@hono/arktype-validator';
+import { type } from 'arktype';
 
 import { env } from '~/lib/env';
 import { success } from '~/lib/result';
 import { factory } from '~/server/factory';
 import { authMiddleware } from '~/server/middleware/auth';
 
-const summarySchema = z.object({
-  title: z.string().optional(),
-  content: z.string().trim().min(20, '文章内容至少需要 20 个字才能生成摘要').max(50000),
+export const summarySchema = type({
+  'title?': 'string',
+  content: type('string.trim').to(
+    type.string
+      .atLeastLength(20, '文章内容至少需要 20 个字才能生成摘要')
+      .atMostLength(50000),
+  ),
 });
 
 export const aiRouter = factory
   .createApp()
-  .post('/summary', authMiddleware, zValidator('json', summarySchema), async (c) => {
+  .post('/summary', authMiddleware, arktypeValidator('json', summarySchema), async (c) => {
     if (!env.AI_API_KEY) {
       return c.json(
         { message: '未配置 AI_API_KEY，请在服务端环境变量中配置后再使用 AI 摘要功能' },
