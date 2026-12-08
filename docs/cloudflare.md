@@ -69,10 +69,10 @@ Cloudflare 控制台的构建触发器基于根目录 `wrangler.jsonc` 与 `@clo
 | 根目录                   | `/`                                              |
 | 构建命令                 | `bun install --frozen-lockfile && bun run build` |
 | 生产分支 `main` 部署命令 | `bun x wrangler deploy`                          |
-| 非生产分支版本上传命令   | `bun x wrangler versions upload`                 |
+| 非生产分支预览命令       | `bun x wrangler preview`                         |
 | 构建变量                 | `BUN_VERSION=1.4.2`、`NODE_VERSION=24.21.0`      |
 
-可先运行 `bun x wrangler deploy --dry-run` 验证产物。参见 [Workers Builds 构建设置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)。
+非生产构建走 `wrangler preview`，不会继承生产的 `vars` 和 D1。`wrangler.jsonc` 的 `previews` 指向同一套远程 D1 和 `BETTER_AUTH_URL`，预览写入仍落到线上数据库。可先运行 `bun x wrangler deploy --dry-run` 验证产物。参见 [Workers Builds 构建设置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)。
 
 不要把 `.tanstack/`、`dist/`、`.wrangler/`、`.env` 或 `.dev.vars*` 提交。直接部署继续绑定 `akumanoko.com` 和 `www.akumanoko.com`；aliases 通过 `src/worker.ts` 308 到主域名并保留路径/查询，localhost 和预览域名不跳转。
 
