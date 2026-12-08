@@ -1,6 +1,6 @@
 import '~/arktype.config';
 
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { type } from 'arktype';
 
 import { env } from '~/lib/env';
@@ -15,7 +15,7 @@ export const presignedUrlSchema = type({
 
 export const s3Router = factory
   .createApp()
-  .post('/presigned-url', authMiddleware, arktypeValidator('json', presignedUrlSchema), async (c) => {
+  .post('/presigned-url', authMiddleware, sValidator('json', presignedUrlSchema), async (c) => {
     const { fileName, fileType } = c.req.valid('json');
 
     // 生成唯一的文件名，避免冲突

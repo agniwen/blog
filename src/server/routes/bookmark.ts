@@ -1,6 +1,6 @@
 import '~/arktype.config';
 
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { type } from 'arktype';
 
 import { assertSafeUrl, extractOgMeta, readResponseBytes, safeFetch } from '~/lib/bookmark-parser';
@@ -118,7 +118,7 @@ async function fetchOGData(url: string): Promise<OGData> {
 
 export const bookmarkRouter = factory
   .createApp()
-  .post('/fetch-og-data', authMiddleware, arktypeValidator('json', urlSchema), async (c) => {
+  .post('/fetch-og-data', authMiddleware, sValidator('json', urlSchema), async (c) => {
     const { url } = c.req.valid('json');
 
     try {

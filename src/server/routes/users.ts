@@ -1,6 +1,6 @@
 import '~/arktype.config';
 
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { eq } from 'drizzle-orm';
 import { type } from 'arktype';
 
@@ -52,8 +52,8 @@ export const usersRouter = factory
   .patch(
     '/:id/ban',
     authMiddleware,
-    arktypeValidator('param', userParamSchema),
-    arktypeValidator('json', banBodySchema),
+    sValidator('param', userParamSchema),
+    sValidator('json', banBodySchema),
     async (c) => {
       const { id } = c.req.valid('param');
       const { banned, banReason } = c.req.valid('json');

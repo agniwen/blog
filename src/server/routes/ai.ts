@@ -1,6 +1,6 @@
 import '~/arktype.config';
 
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { type } from 'arktype';
 
 import { env } from '~/lib/env';
@@ -19,7 +19,7 @@ export const summarySchema = type({
 
 export const aiRouter = factory
   .createApp()
-  .post('/summary', authMiddleware, arktypeValidator('json', summarySchema), async (c) => {
+  .post('/summary', authMiddleware, sValidator('json', summarySchema), async (c) => {
     if (!env.AI_API_KEY) {
       return c.json(
         { message: '未配置 AI_API_KEY，请在服务端环境变量中配置后再使用 AI 摘要功能' },

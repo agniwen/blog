@@ -1,4 +1,4 @@
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { createId } from '@paralleldrive/cuid2';
 import { eq } from 'drizzle-orm';
 
@@ -55,7 +55,7 @@ export const postsRouter = factory
     return c.json(success(list));
   })
   // 公开文章详情查询：仅返回已发布文章正文，草稿或缺失返回 404
-  .get('/public/:id', arktypeValidator('param', postsDetailSchema), async (c) => {
+  .get('/public/:id', sValidator('param', postsDetailSchema), async (c) => {
     const { id } = c.req.valid('param');
     const post = await c.var.db.query.posts.findFirst({
       columns: { jsonContent: false, textContent: false },
@@ -72,7 +72,7 @@ export const postsRouter = factory
     return c.json(success(post));
   })
   // 创建文章
-  .post('/', authMiddleware, arktypeValidator('json', postsCreateSchema), async (c) => {
+  .post('/', authMiddleware, sValidator('json', postsCreateSchema), async (c) => {
     const { tagIds, ...data } = c.req.valid('json');
     const uniqueTagIds = tagIds ? [...new Set(tagIds)] : [];
     const id = createId();
@@ -97,7 +97,7 @@ export const postsRouter = factory
     return c.json(success(res));
   })
   // 修改文章
-  .put('/', authMiddleware, arktypeValidator('json', postsUpdateSchema), async (c) => {
+  .put('/', authMiddleware, sValidator('json', postsUpdateSchema), async (c) => {
     const { id, tagIds, ...rest } = c.req.valid('json');
     if (tagIds !== undefined) {
       const uniqueTagIds = [...new Set(tagIds)];
@@ -135,7 +135,7 @@ export const postsRouter = factory
     return c.json(success(res));
   })
   // 管理端获取文章详情（含草稿与编辑用 JSON 内容）
-  .get('/:id', authMiddleware, arktypeValidator('param', postsDetailSchema), async (c) => {
+  .get('/:id', authMiddleware, sValidator('param', postsDetailSchema), async (c) => {
     const { id } = c.req.valid('param');
     const post = await c.var.db.query.posts.findFirst({
       where: { id },
@@ -148,7 +148,7 @@ export const postsRouter = factory
     );
   })
   // 删除文章
-  .delete('/:id', authMiddleware, arktypeValidator('param', postsDetailSchema), async (c) => {
+  .delete('/:id', authMiddleware, sValidator('param', postsDetailSchema), async (c) => {
     const { id } = c.req.valid('param');
     const [, , [deleted]] = await c.var.db.batch([
       c.var.db.delete(postTags).where(eq(postTags.postId, id)),

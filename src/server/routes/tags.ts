@@ -1,6 +1,6 @@
 import '~/arktype.config';
 
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { createId } from '@paralleldrive/cuid2';
 import { eq } from 'drizzle-orm';
 import { type } from 'arktype';
@@ -40,7 +40,7 @@ export const tagsRouter = factory
       ),
     );
   })
-  .post('/', authMiddleware, arktypeValidator('json', tagBodySchema), async (c) => {
+  .post('/', authMiddleware, sValidator('json', tagBodySchema), async (c) => {
     const { name } = c.req.valid('json');
     const existing = await c.var.db.query.tags.findFirst({ where: { name } });
     if (existing) {
@@ -61,8 +61,8 @@ export const tagsRouter = factory
   .put(
     '/:id',
     authMiddleware,
-    arktypeValidator('param', tagParamSchema),
-    arktypeValidator('json', tagBodySchema),
+    sValidator('param', tagParamSchema),
+    sValidator('json', tagBodySchema),
     async (c) => {
       const { id } = c.req.valid('param');
       const { name } = c.req.valid('json');
@@ -81,7 +81,7 @@ export const tagsRouter = factory
       return c.json(success(updated));
     },
   )
-  .delete('/:id', authMiddleware, arktypeValidator('param', tagParamSchema), async (c) => {
+  .delete('/:id', authMiddleware, sValidator('param', tagParamSchema), async (c) => {
     const { id } = c.req.valid('param');
     const [, [deleted]] = await c.var.db.batch([
       c.var.db.delete(postTags).where(eq(postTags.tagId, id)),

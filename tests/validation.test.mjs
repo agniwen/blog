@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { type } from 'arktype';
+import { Hono } from 'hono';
+import { sValidator } from '@hono/standard-validator';
 
 import { jsonValue, postsCreateSchema, postsUpdateSchema } from '../src/server/routes/posts/schema.ts';
 
@@ -39,6 +41,31 @@ describe('post schemas', () => {
     expect(parsed(jsonValue, null).data).toBe(null);
     expect(parsed(jsonValue, new Date()).ok).toBe(false);
     expect(parsed(jsonValue, undefined).ok).toBe(false);
+  });
+});
+
+describe('standard schema middleware', () => {
+  test('validates ArkType schemas and drops undeclared keys', async () => {
+    const app = new Hono().post('/', sValidator('json', postsCreateSchema), (c) => {
+      return c.json(c.req.valid('json'));
+    });
+
+    const ok = await app.request('/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 't', extra: 1 }),
+    });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ title: 't' });
+
+    const bad = await app.request('/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ banner: 'nope' }),
+    });
+    expect(bad.status).toBe(400);
+    const body = await bad.json();
+    expect(JSON.stringify(body)).toContain('Invalid URL');
   });
 });
 

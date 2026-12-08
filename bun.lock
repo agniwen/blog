@@ -12,7 +12,7 @@
         "@cf-wasm/og": "^0.5.0",
         "@cf-wasm/photon": "^0.4.0",
         "@floating-ui/react": "^0.27.20",
-        "@hono/arktype-validator": "^2.0.2",
+        "@hono/standard-validator": "^0.4.1",
         "@paralleldrive/cuid2": "^3.3.0",
         "@t3-oss/env-core": "^0.13.11",
         "@tabler/icons-react": "^3.55.0",
@@ -301,7 +301,7 @@
 
     "@hedgedoc/html-to-react": ["@hedgedoc/html-to-react@2.1.1", "", { "dependencies": { "domelementtype": "^2.3.0", "domhandler": "^5.0.3", "htmlparser2": "^9.0.0" }, "peerDependencies": { "react": ">=16.0" } }, "sha512-jZQYG8XWi7CmhUo5F3YcnDjwlTIaY3PwuCSRgcP01CXEVHz8+dYKtHwaP7Fpu9qMRMoMQSWLgHXIKaGgbch/bA=="],
 
-    "@hono/arktype-validator": ["@hono/arktype-validator@2.0.2", "", { "peerDependencies": { "arktype": ">=2.0.0-dev", "hono": ">=3.0.0" } }, "sha512-RPoQdAuCGUAGE/sLgkqNJq2jx9u7abVkgrKxgbXNT52ebryWTLocPxaWYsN5Qpo13Tq5/pu9+qW4WnvETM/jkA=="],
+    "@hono/standard-validator": ["@hono/standard-validator@0.4.1", "", { "peerDependencies": { "@standard-schema/spec": "^1.0.0", "hono": ">=4.11.2" } }, "sha512-Q0+1dgMKAXEvsmJ5FNoamwnfrf/I5JNnKn7WzfynH8nJlNe1lNOW1+vlKpEQZbrBLEgmxIeys6HjRotDvZzq+A=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 

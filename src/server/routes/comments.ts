@@ -1,6 +1,6 @@
 import '~/arktype.config';
 
-import { arktypeValidator } from '@hono/arktype-validator';
+import { sValidator } from '@hono/standard-validator';
 import { eq } from 'drizzle-orm';
 import { type } from 'arktype';
 
@@ -42,7 +42,7 @@ export const commentsRouter = factory
     return c.json(success(list));
   })
   // 公开读取已发布文章的评论列表
-  .get('/public/:postId', arktypeValidator('param', postParamSchema), async (c) => {
+  .get('/public/:postId', sValidator('param', postParamSchema), async (c) => {
     const { postId } = c.req.valid('param');
     const post = await c.var.db.query.posts.findFirst({
       where: { id: postId, published: true },
@@ -61,7 +61,7 @@ export const commentsRouter = factory
     return c.json(success(list));
   })
   // 登录用户发表评论或回复
-  .post('/', userAuthMiddleware, arktypeValidator('json', replySchema), async (c) => {
+  .post('/', userAuthMiddleware, sValidator('json', replySchema), async (c) => {
     if (c.var.user!.banned) {
       return c.json({ message: 'Account is banned' }, 403);
     }
@@ -96,7 +96,7 @@ export const commentsRouter = factory
       .returning();
     return c.json(success(created));
   })
-  .post('/reply', authMiddleware, arktypeValidator('json', replySchema), async (c) => {
+  .post('/reply', authMiddleware, sValidator('json', replySchema), async (c) => {
     const data = c.req.valid('json');
     const [created] = await c.var.db
       .insert(comments)
@@ -110,7 +110,7 @@ export const commentsRouter = factory
       .returning();
     return c.json(success(created));
   })
-  .delete('/:id', userAuthMiddleware, arktypeValidator('param', commentParamSchema), async (c) => {
+  .delete('/:id', userAuthMiddleware, sValidator('param', commentParamSchema), async (c) => {
     const { id } = c.req.valid('param');
     const target = await c.var.db.query.comments.findFirst({
       where: { id },
