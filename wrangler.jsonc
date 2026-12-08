@@ -22,4 +22,13 @@
   ],
   "observability": { "enabled": true, "head_sampling_rate": 1, "traces": { "enabled": true } },
   "vars": { "BETTER_AUTH_URL": "https://akumanoko.com" },
+  "previews": {
+    "vars": { "BETTER_AUTH_URL": "https://akumanoko.com" },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_id": "7381a7aa-92cc-411d-aabe-35c74abebea6"
+      }
+    ]
+  },
 }
