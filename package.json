@@ -33,7 +33,7 @@
     "@cf-wasm/og": "^0.5.0",
     "@cf-wasm/photon": "^0.4.0",
     "@floating-ui/react": "^0.27.20",
-    "@hono/zod-validator": "^0.9.1",
+    "@hono/standard-validator": "^0.4.1",
     "@paralleldrive/cuid2": "^3.3.0",
     "@t3-oss/env-core": "^0.13.11",
     "@tabler/icons-react": "^3.55.0",
@@ -54,6 +54,7 @@
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "arktype": "^3.0.5",
     "better-auth": "1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -68,8 +69,7 @@
     "react-dom": "19.3.1",
     "react-hotkeys-hook": "^5.4.0",
     "spotify-url-info": "^3.3.3",
-    "tailwind-merge": "^3.7.3",
-    "zod": "^4.6.7"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "^0.2.0",

@@ -1,5 +1,7 @@
-import { zValidator } from '@hono/zod-validator';
-import { z } from 'zod';
+import '~/arktype.config';
+
+import { sValidator } from '@hono/standard-validator';
+import { type } from 'arktype';
 
 import { assertSafeUrl, extractOgMeta, readResponseBytes, safeFetch } from '~/lib/bookmark-parser';
 import { env } from '~/lib/env';
@@ -22,8 +24,10 @@ const IMAGE_MIME_EXT: Record<string, string> = {
   'image/svg+xml': 'svg',
 };
 
-const urlSchema = z.object({
-  url: z.url('Invalid URL'),
+export const urlSchema = type({
+  url: type('string')
+    .pipe((value) => value.trim().replace(/[\t\n\r]/g, ''))
+    .to(type('string.url').message('Invalid URL')),
 });
 
 interface OGData {
@@ -114,7 +118,7 @@ async function fetchOGData(url: string): Promise<OGData> {
 
 export const bookmarkRouter = factory
   .createApp()
-  .post('/fetch-og-data', authMiddleware, zValidator('json', urlSchema), async (c) => {
+  .post('/fetch-og-data', authMiddleware, sValidator('json', urlSchema), async (c) => {
     const { url } = c.req.valid('json');
 
     try {

@@ -1,19 +1,21 @@
-import { zValidator } from '@hono/zod-validator';
+import '~/arktype.config';
+
+import { sValidator } from '@hono/standard-validator';
 import { eq } from 'drizzle-orm';
-import { z } from 'zod';
+import { type } from 'arktype';
 
 import { users } from '~/db/schema';
 import { success } from '~/lib/result';
 import { factory } from '~/server/factory';
 import { authMiddleware } from '~/server/middleware/auth';
 
-const userParamSchema = z.object({
-  id: z.string().min(1),
+export const userParamSchema = type({
+  id: type.string.atLeastLength(1),
 });
 
-const banBodySchema = z.object({
-  banned: z.boolean(),
-  banReason: z.string().trim().max(200).optional(),
+export const banBodySchema = type({
+  banned: 'boolean',
+  'banReason?': type('string.trim').to(type.string.atMostLength(200)),
 });
 
 export const usersRouter = factory
@@ -50,8 +52,8 @@ export const usersRouter = factory
   .patch(
     '/:id/ban',
     authMiddleware,
-    zValidator('param', userParamSchema),
-    zValidator('json', banBodySchema),
+    sValidator('param', userParamSchema),
+    sValidator('json', banBodySchema),
     async (c) => {
       const { id } = c.req.valid('param');
       const { banned, banReason } = c.req.valid('json');
