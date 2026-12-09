@@ -122,6 +122,9 @@ test.skipIf(!baseUrl)(
 
     const missingOg = await request('/og?id=migration-smoke-missing-post', 404);
     assert.match(missingOg.headers.get('cache-control'), /no-store/);
+    const legacyOgHead = await request('/og', 200, { method: 'HEAD' });
+    assert.match(legacyOgHead.headers.get('content-type'), /image\/png/);
+    assert.equal((await legacyOgHead.arrayBuffer()).byteLength, 0);
 
     const robots = await request('/robots.txt', 200);
     const robotsText = await robots.text();
