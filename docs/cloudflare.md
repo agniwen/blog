@@ -1,6 +1,6 @@
 # Cloudflare Workers 与 D1
 
-当前应用使用 TanStack Start + TanStack Router + Hono + `@cloudflare/vite-plugin`，部署到 Cloudflare Workers。`wrangler.jsonc` 是 Worker、D1 与域名配置的唯一入口；`src/worker.ts` 负责 canonical redirect 与每请求的 Drizzle 上下文。工具版本由 `mise.toml` 管理：Node 24.21.0、Bun 1.4.2。
+应用通过 `cf` 和 `@cloudflare/vite-plugin` v2 部署到 Cloudflare Workers。Worker、D1、域名和 Secrets 名称在 `cloudflare.config.ts` 中配置。`src/worker.ts` 负责 canonical redirect 和每请求的 Drizzle 上下文。Bun 管理依赖，Node.js 运行 `cf`，版本见 `mise.toml`。
 
 ## 开发与验证
 
@@ -8,22 +8,22 @@
 mise install
 mise exec -- bun install --frozen-lockfile
 cp .env.example .env # 已有文件时跳过
-bun x wrangler login # 首次或会话过期时登录 Cloudflare 账户
+bun run cf auth login # 首次或会话过期时登录 Cloudflare 账户
 bun run dev
 ```
 
-本项目不使用本地 D1：`vite.config.ts` 固定启用 `remoteBindings: true`，`wrangler.jsonc` 显式配置生产 D1 `blog`（ID `7381a7aa-92cc-411d-aabe-35c74abebea6`，`"remote": true`）。开发服务与生产预览都会通过 Cloudflare 原生远程绑定直接访问线上 `blog` 数据库；文章、草稿、用户及会话均来自线上库。本地保存、删除、评论及登录会话操作会写入线上真实数据。开发与预览不部署 Worker，也不应用迁移。[远程绑定](https://developers.cloudflare.com/workers/local-development/#remote-bindings)
+`vite.config.ts` 启用 `remoteBindings: true`，`cloudflare.config.ts` 把 `DB` 绑定到生产 D1 `blog` 并设置 `dev.remote: true`。开发服务和本机生产构建预览通过 Cloudflare 原生远程绑定访问线上文章、草稿、用户及会话。本地保存、删除、评论及登录会话操作会写入线上真实数据。 [远程绑定](https://developers.cloudflare.com/workers/local-development/#remote-bindings)
 
 远程连接模式下只做已授权的线上操作，不运行数据填充、清理或认证写入测试脚本。
 
-如果远程会话启动成功但页面查询超时，可先通过 `wrangler d1 execute blog --remote --command 'SELECT 1 AS connected'` 区分 D1 账户权限与远程绑定链路问题。本机 Surge 的 HTTP 系统代理能访问 D1 API，但 `workerd` 仍可能直接连接远程预览地址；这时需检查 Surge 增强模式等流量接管设置。增强模式会改变整机网络路由，需使用者确认后开启。[Surge 增强模式](https://manual.nssurge.com/features/enhanced-mode.html)
+如果远程会话启动成功但页面查询超时，可运行 `bun run cf d1 query 7381a7aa-92cc-411d-aabe-35c74abebea6 --sql 'SELECT 1 AS connected'` 检查 D1 账户权限与 API 连通性。即使系统 HTTP 代理能访问 D1 API，`workerd` 也可能直接连接远程预览地址。检查 Surge 增强模式等流量接管设置。增强模式会改变整机网络路由，需使用者确认后开启。 [Surge 增强模式](https://manual.nssurge.com/features/enhanced-mode.html)
 
-`src/worker.ts` 负责 canonical redirect 和每次请求的数据库上下文（`AsyncLocalStorage`）；`src/routes/_studio.tsx` 与 `src/server/functions.ts` 保护后台和私有读取，Hono `authMiddleware` 执行同源 CSRF 校验与管理员角色鉴权，并设置 `Cache-Control: private, no-store`。`getAuth()` 保留 Better Auth 官方 Relations v2 adapter（工厂位于 `src/lib/auth-options.ts`）。`scripts/auth.config.ts` 是独立 Node CLI schema 入口，仅在生成 schema 时使用 `remoteBindings: false` 隔离模拟绑定。
+`src/routes/_studio.tsx` 与 `src/server/functions.ts` 保护后台和私有读取。Hono `authMiddleware` 执行同源 CSRF 校验与管理员角色鉴权，并设置 `Cache-Control: private, no-store`。`getAuth()` 使用 Better Auth 官方 Relations v2 adapter（工厂位于 `src/lib/auth-options.ts`）。`scripts/auth.config.ts` 仅在离线生成 schema 时创建独立的内存 D1 绑定。
 
 ```sh
 bun run lint
 bun run typecheck
-bun test
+bun --env-file=.env.cloudflare test
 bun run build
 bun run start
 TEST_BASE_URL=http://localhost:3000 bun run test:http
@@ -31,50 +31,53 @@ TEST_BASE_URL=http://localhost:3000 bun run test:http
 
 本机存在 HTTP 代理时，为测试命令加 `NO_PROXY=localhost,127.0.0.1`，确保请求直接访问本地服务。
 
-已有 `.env` 也需包含 `BETTER_AUTH_URL=http://localhost:3000`；只有旧的 `NEXT_PUBLIC_BETTER_AUTH_URL` 不会配置服务端的认证来源。也可用 `BETTER_AUTH_URL=http://localhost:3000 bun run dev --strictPort` 临时启动本地登录验证。来源不一致时 Better Auth 会返回 `403 Invalid origin`，不应放宽来源校验。
+开发认证来源默认是 `http://localhost:3000`。更换端口时同步设置服务端的 `BETTER_AUTH_URL`。来源不一致时 Better Auth 会返回 `403 Invalid origin`。
 
-生产预览同样连接远程 `blog` D1。`bun run start --port 3102 --strictPort` 可单独验证构建产物。生产构建仍使用 `.env.cloudflare` 与 `wrangler.jsonc` 中的 `https://akumanoko.com` 认证配置和 Secure Cookie 前缀，不能把本地 HTTP 预览当作 OAuth 成功验证；本地浏览器登录使用 origin 匹配的开发服务。Google OAuth 回调和 R2 CORS 需单独核对。
+`bun run start --port 3102 --strictPort` 可单独验证生产构建产物和远程 D1。生产构建采用 `cloudflare` mode，由 `.env.cloudflare` 提供公开默认值，由 `cloudflare.config.ts` 配置 `https://akumanoko.com` 认证来源。Google OAuth 回调和 R2 CORS 需单独核对。
 
 ## 变量与 Secrets
 
-变量清单为根目录 `.env.example`，服务端 schema 为 `src/lib/env.ts`。生产 Secrets 通过项目 `bun run cf:secrets` 上传允许清单内的八项敏感变量（Never send `.env` 全部内容）；该操作会更改线上 Secrets，应明确获准后执行。`BETTER_AUTH_URL` 是公开 Worker variable，配置在 `wrangler.jsonc`；其余八项 server 值为 Secrets。
+变量清单在根目录 `.env.example`，服务端 schema 在 `src/lib/env.ts`。开发和本机预览从 `.env` 读取 `cloudflare.config.ts` 声明的八项 Secrets。开发模式也读取已配置的可选 `AI_*` 变量。生产环境通过 `bun run cf:secrets` 批量更新那八项 Secrets。该命令会创建 Worker 版本，应明确获准后执行。
 
-既有 `NEXT_PUBLIC_*` 公开值继续支持，由 `src/lib/client-env.ts` 和 `.env.cloudflare`（`--mode cloudflare`）处理，防止 `.env` 的 localhost 进入生产。浏览器认证始终使用当前页面 origin。
+`NEXT_PUBLIC_*` 公开值由 `src/lib/client-env.ts` 和 `.env.cloudflare` 处理。浏览器认证始终使用当前页面 origin。`bun run cf:typegen` 将绑定和运行时类型生成到 `.cloudflare/types/index.d.ts`，`bun run typecheck` 会先执行此命令。
 
 ## 迁移兼容性
 
 Drizzle ORM / Kit 固定为同一个 Relations v2 版本（见 `package.json`）；Better Auth 的 `@better-auth/drizzle-adapter/relations-v2` 显式传 schema，Drizzle 连接传 relations。
 
-既有 SQLite 文件继续保存在 `drizzle/d1/<timestamp>/migration.sql`，快照和 SQL 内容未重写。`wrangler.jsonc` 的 `d1_databases` 显式配置此 `migrations_dir` / `migrations_pattern`，保留 Wrangler 的 `d1_migrations` 历史。历史 PostgreSQL 文件仍在 `drizzle/migrations`，不应用到 D1。
+D1 脚本让 `cf` 在 `drizzle/d1` 中查找 `*/migration.sql`，按 `<timestamp>/migration.sql` 复用生产库的 `d1_migrations` 记录。历史 PostgreSQL 文件保留在 `drizzle/migrations`。
 
 ```sh
 bun run db:generate # 使用项目锁定的 Kit
+bun run db:migrate:list # 只读列出生产 D1 的待应用迁移
 bun run db:migrate  # 远程已有 blog：先确认目标和待应用列表
 ```
 
 ## 发布
 
 ```sh
-bun run deploy # bun run build:cloudflare && bun x wrangler deploy
+bun run build
+bun run cf deploy --prebuilt --mode cloudflare --no-provision --dry-run
+bun run deploy # 重新构建并发布到生产
 ```
 
-部署命令使用项目锁定的 Wrangler 和现有 OAuth 登录，上传 `@cloudflare/vite-plugin` 构建出的 Worker 与静态资源，复用显式配置的现有 D1、域名和 Secrets，不自动应用数据库迁移。发布前运行 `wrangler whoami` 和远程 migration list 检查账户与待应用列表。
+部署使用项目锁定的 `cf`，上传 `.cloudflare/output/v1/` 中的 Worker 与静态资源。发布前用 `bun run cf auth whoami` 和 `bun run db:migrate:list` 检查账户和迁移状态。数据库迁移由 `db:migrate` 单独执行。
 
 ### Cloudflare Workers Builds
 
-Cloudflare 控制台的构建触发器基于根目录 `wrangler.jsonc` 与 `@cloudflare/vite-plugin` 生成的 `.wrangler/deploy/config.json`：
+Workers Builds 的命令保存在 Cloudflare 控制台的 Worker 设置中。推送切换到 `cf` 的提交时，同步将 `blog` 的构建设置更新为下表中的值。
 
-| 设置                     | 值                                               |
-| ------------------------ | ------------------------------------------------ |
-| 根目录                   | `/`                                              |
-| 构建命令                 | `bun install --frozen-lockfile && bun run build` |
-| 生产分支 `main` 部署命令 | `bun x wrangler deploy`                          |
-| 非生产分支预览命令       | `bun x wrangler preview`                         |
-| 构建变量                 | `BUN_VERSION=1.4.2`、`NODE_VERSION=24.21.0`      |
+| 设置                     | 值                                          |
+| ------------------------ | ------------------------------------------- |
+| 根目录                   | `/`                                         |
+| 构建命令                 | `bun install --frozen-lockfile`             |
+| 生产分支 `main` 部署命令 | `bun run deploy`                            |
+| 非生产分支预览命令       | `bun run cf previews deploy`                |
+| 构建变量                 | `BUN_VERSION=1.4.5`、`NODE_VERSION=26.14.0` |
 
-非生产构建走 `wrangler preview`，不会继承生产的 `vars` 和 D1。`wrangler.jsonc` 的 `previews` 指向同一套远程 D1 和 `BETTER_AUTH_URL`，预览写入仍落到线上数据库。可先运行 `bun x wrangler deploy --dry-run` 验证产物。参见 [Workers Builds 构建设置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)。
+`cf previews deploy` 按分支生成预览产物和 URL。`cloudflare.config.ts` 的预览配置保留生产 D1 和 `BETTER_AUTH_URL`，自定义域名只用于生产。预览写入仍落到线上数据库。 [Workers Builds 构建设置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [cf 预览部署](https://developers.cloudflare.com/cf/projects/#deploy-a-preview)
 
-不要把 `.tanstack/`、`dist/`、`.wrangler/`、`.env` 或 `.dev.vars*` 提交。直接部署继续绑定 `akumanoko.com` 和 `www.akumanoko.com`；aliases 通过 `src/worker.ts` 308 到主域名并保留路径/查询，localhost 和预览域名不跳转。
+`.cloudflare/`、`.tanstack/`、`dist/`、`.env` 和 `.dev.vars*` 属于本地生成文件或环境文件。
 
 ## 历史记录（PostgreSQL 迁入）
 
@@ -100,7 +103,7 @@ Cloudflare 控制台的构建触发器基于根目录 `wrangler.jsonc` 与 `@clo
 
 ## 自定义域名
 
-`wrangler.jsonc` 声明 `akumanoko.com` 和 `www.akumanoko.com` 两个 Custom Domains，均绑定 `blog`。生产认证地址与 `.env.cloudflare` 的公开地址统一为 `https://akumanoko.com`，sitemap 同步使用该域名。`www` 和 `blog.wenhouman.workers.dev` 在 Worker 入口返回 308 并保留路径、查询参数，统一到主域名；localhost 与预览域名不跳转。域名跳转测试：`bun run test:domains`。
+`cloudflare.config.ts` 为 `blog` 声明 `akumanoko.com` 和 `www.akumanoko.com` 两个 Custom Domains。生产认证、公开构建变量和 sitemap 使用 `https://akumanoko.com`。`www` 和 `blog.wenhouman.workers.dev` 在 Worker 入口返回 308 到主域名，并保留路径和查询参数。运行 `bun run test:domains` 检查这些重定向。
 
 Google OAuth 客户端需允许回调 `https://akumanoko.com/api/auth/callback/google`，如配置 JavaScript 来源则加入 `https://akumanoko.com`；Google 控制台设置不在仓库内，不能仅凭构建成功确认。R2 `blog` 的 CORS 已加入该来源，并保留 localhost 与原 workers.dev 来源。旧域名 Cookie 不共享，切换后需要在主域名重新登录。
 

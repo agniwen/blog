@@ -18,7 +18,7 @@ Use route `head` for metadata and preserve existing public URLs during refactors
 
 ## Commands and checks
 
-Use `mise.toml`: Node 24.21.0 and Bun 1.4.2. Install with `mise install` and `mise exec -- bun install --frozen-lockfile`; commit `bun.lock`. Run `bun run lint`, `bun run typecheck`, `bun test`, and `bun run build` for application changes. Lint applies safe fixes: inspect the diff. Keep `src/routeTree.gen.ts`, `.tanstack/**`, `.wrangler/**`, and generated Worker types out of lint/formatting.
+Use the Node and Bun versions from `mise.toml`. Install with `mise install` and `mise exec -- bun install --frozen-lockfile`. Commit `bun.lock`. Run `bun run lint`, `bun run typecheck`, `bun test`, and `bun run build` for application changes. Inspect safe fixes applied by lint. Keep `src/routeTree.gen.ts`, `.tanstack/**`, and `.cloudflare/**` out of lint and formatting.
 
 For routing, SSR, auth-boundary or dependency changes, run `TEST_BASE_URL=http://localhost:3000 bun run test:http` against already-running development and production preview services. UI changes require real-browser checks and screenshots when opening a PR. Record authenticated success flows, OAuth and uploads separately from unauthenticated HTTP smoke.
 
@@ -32,9 +32,9 @@ Use the shared components and semantic color tokens. For UI SDK work, follow the
 
 Use `.env.example` as the variable inventory. Server variables belong in `src/lib/env.ts`; public `NEXT_PUBLIC_*` compatibility stays in `src/lib/client-env.ts` and `.env.cloudflare` (never in the server secret schema). Keep local ports, Better Auth URLs and OAuth origins consistent. Preserve `.env` and keep secrets out of logs/commits.
 
-Read `docs/cloudflare.md` before changing bindings, deployment origins, secrets, migration paths or deployment commands. Configuration is `wrangler.jsonc`. Both `bun run dev` and preview always connect to the remote D1 `blog` binding (`remoteBindings: true` in `vite.config.ts`, `"remote": true` in `wrangler.jsonc`); do not use a local D1 database. Existing production resource IDs remain explicit. Mutations in dev write to live data—confirm target before any `db:migrate` or data write. Resource or dependency changes do not authorize production writes.
+Read `docs/cloudflare.md` before changing bindings, deployment origins, secrets, migration paths, or build and deployment commands. Use the project-pinned `cf` CLI on Node.js and `cloudflare.config.ts`. Keep the existing production resource IDs explicit. Development and preview connect to production D1 `blog` through `dev.remote: true` on the binding and `remoteBindings: true` in the Vite plugin. Confirm the target before applying migrations or writing production data.
 
-Schema is `src/db/schema.ts`, relations are `src/db/relations.ts`, migrations are `drizzle/d1`. Preserve names/content and use `db:generate` / `db:migrate`; PostgreSQL files in `drizzle/migrations` are historical. Pin ORM and Kit to the same Relations v2 release; keep Better Auth, its Drizzle adapter, and its schema CLI aligned. Keep `defineRelations` / Relations v2 and the official `@better-auth/drizzle-adapter/relations-v2` adapter. Pass schema explicitly to Better Auth; pass relations to Drizzle. Validate adapter reads and relational queries for package changes. The Node-only schema CLI entry is `scripts/auth.config.ts` (keeps `remoteBindings: false` strictly for offline schema generation).
+Schema is `src/db/schema.ts`, relations are `src/db/relations.ts`, and migrations are in `drizzle/d1`. Preserve migration names and content and use `db:generate`, `db:migrate:list`, and `db:migrate`. PostgreSQL files in `drizzle/migrations` are historical. Pin ORM and Kit to the same Relations v2 release and keep Better Auth, its Drizzle adapter, and its schema CLI aligned. Keep `defineRelations` / Relations v2 and the official `@better-auth/drizzle-adapter/relations-v2` adapter. Pass schema explicitly to Better Auth and relations to Drizzle. Validate adapter reads and relational queries for package changes. `scripts/auth.config.ts` uses an isolated in-memory Miniflare binding for offline schema generation.
 
 ## Commits and PRs
 

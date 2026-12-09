@@ -10,6 +10,7 @@ export default defineConfig({
     'src/generated/**',
     'src/worker-env.d.ts',
     '.wrangler/**',
+    '.cloudflare/**',
     'src/routeTree.gen.ts',
     '.tanstack/**',
     '.agents/**',

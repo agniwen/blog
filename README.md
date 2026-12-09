@@ -8,12 +8,13 @@ React 19 + TanStack Start + TanStack Router + Hono，部署到 Cloudflare Worker
 mise install
 mise exec -- bun install --frozen-lockfile
 cp .env.example .env # 已有 .env 时跳过
+mise exec -- bun run cf auth login # 首次登录
 mise exec -- bun run dev
 ```
 
-工具版本在 `mise.toml`：Node 24.21.0、Bun 1.4.2。默认访问 http://localhost:3000。变量清单在 `.env.example`，服务端校验在 `src/lib/env.ts`，公开变量在 `src/lib/client-env.ts`。生产构建统一使用 `--mode cloudflare` 并读取 `.env.cloudflare` 中的公开默认值（可通过构建环境覆盖），不会把本地 `.env` 的开发地址打包进生产。
+工具版本见 `mise.toml`。默认访问 http://localhost:3000。变量清单在 `.env.example`，服务端校验在 `src/lib/env.ts`，公开变量在 `src/lib/client-env.ts`。`cf build` 通过 Vite 使用 `cloudflare` mode，读取 `.env.cloudflare` 中的公开默认值。构建环境可以覆盖公开变量。
 
-`bun run dev` 与 `bun run start` 直接连接线上 Cloudflare D1 `blog` 数据库（`remoteBindings: true`），不使用本地数据库，需提前登录 Cloudflare 账户（`bun x wrangler login`）。已有生产 D1 的 ID 和域名保存在 `wrangler.jsonc`，本地后台保存、删除、评论与登录会话操作会直接写入线上数据，详见 [Cloudflare 说明](docs/cloudflare.md)。更换开发端口时同步设置 `BETTER_AUTH_URL`：
+`bun run dev` 与 `bun run start` 直接连接线上 Cloudflare D1 `blog` 数据库。生产 D1 的 ID 和域名保存在 `cloudflare.config.ts`。本地后台保存、删除、评论与登录会话操作会直接写入线上数据。更换开发端口时同步设置 `BETTER_AUTH_URL`。 [Cloudflare 说明](docs/cloudflare.md)
 
 ```sh
 BETTER_AUTH_URL=http://localhost:3001 bun run dev --port 3001 --strictPort
@@ -44,7 +45,7 @@ src/
 ```sh
 mise exec -- bun run lint
 mise exec -- bun run typecheck
-mise exec -- bun test
+mise exec -- bun --env-file=.env.cloudflare test
 mise exec -- bun run build
 mise exec -- bun run start
 # 对已经运行的开发/生产预览服务：
@@ -55,7 +56,7 @@ HTTP smoke 覆盖 SSR、样式、已发布文章、sitemap、404、私有页面�
 
 ## 部署与迁移
 
-`bun run deploy` 使用 `bun run build:cloudflare && bun x wrangler deploy`。该命令复用 `wrangler.jsonc` 中的现有资源并上传构建产物，不自动应用数据库迁移。先阅读 [Cloudflare 说明](docs/cloudflare.md)，核对账户、D1、域名与迁移状态。
+`bun run deploy` 通过 `cf build` 构建，再用 `cf deploy --prebuilt` 发布 Worker。发布前用 `bun run db:migrate:list` 检查生产 D1 的待应用迁移。Workers Builds 的设置和发布前检查见 [Cloudflare 说明](docs/cloudflare.md)。
 
 Drizzle ORM / Kit 固定为同一个 Relations v2 版本（见 `package.json`）；Better Auth、Drizzle adapter 和 schema CLI 同步升级。Better Auth 使用 `@better-auth/drizzle-adapter/relations-v2` 并显式传 schema。保留 `drizzle/d1` 的既有迁移内容与名称，通过项目 `db:generate` / `db:migrate` 命令管理。历史 PostgreSQL 文件保留于 `drizzle/migrations`。
 

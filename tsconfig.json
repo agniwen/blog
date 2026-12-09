@@ -22,6 +22,8 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
+    ".cloudflare/types",
+    "cloudflare.config.ts",
     "vite.config.ts",
     "drizzle.config.ts",
     "oxlint.config.ts"

@@ -43,6 +43,7 @@ next-env.d.ts
 
 # Cloudflare local state and secrets
 .wrangler/
+.cloudflare/
 .dev.vars
 .dev.vars.*
 worker-startup.cpuprofile
