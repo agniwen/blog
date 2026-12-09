@@ -8,7 +8,11 @@ import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => ({
   envPrefix: ['VITE_', 'NEXT_PUBLIC_'],
-  resolve: { alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: {
+    alias: { '~': fileURLToPath(new URL('./src', import.meta.url)) },
+    // ProseMirror commands and the editor must share the same model classes.
+    dedupe: ['prosemirror-model', 'prosemirror-transform', 'prosemirror-view'],
+  },
   plugins: [
     cloudflare({
       viteEnvironment: { name: 'ssr' },

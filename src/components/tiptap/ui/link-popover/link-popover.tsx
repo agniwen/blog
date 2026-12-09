@@ -241,7 +241,6 @@ export function LinkPopover({
   return (
     <Popover open={isOpen} onOpenChange={handleOnOpenChange}>
       <PopoverTrigger
-        nativeButton
         render={
           <LinkButton
             disabled={!canSet}

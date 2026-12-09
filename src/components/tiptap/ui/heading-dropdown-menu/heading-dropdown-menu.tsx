@@ -9,8 +9,6 @@ import { Card, CardBody } from '~/components/tiptap/ui-primitive/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuPortal,
   DropdownMenuTrigger,
 } from '~/components/tiptap/ui-primitive/dropdown-menu';
 // --- Tiptap UI ---
@@ -23,11 +21,6 @@ import { useTiptapEditor } from '~/hooks/use-tiptap-editor';
 
 export interface HeadingDropdownMenuProps
   extends Omit<ButtonProps, 'type'>, UseHeadingDropdownMenuConfig {
-  /**
-   * Whether to render the dropdown menu in a portal
-   * @default false
-   */
-  portal?: boolean;
   /**
    * Callback for when the dropdown opens or closes
    */
@@ -44,7 +37,6 @@ export function HeadingDropdownMenu({
   editor: providedEditor,
   levels = defaultLevels,
   hideWhenUnavailable = false,
-  portal = false,
   onOpenChange,
   ...buttonProps
 }: HeadingDropdownMenuProps) {
@@ -72,7 +64,6 @@ export function HeadingDropdownMenu({
   return (
     <DropdownMenu modal open={isOpen} onOpenChange={handleOpenChange}>
       <DropdownMenuTrigger
-        nativeButton
         render={
           <Button
             className='tiptap-button'
@@ -93,30 +84,25 @@ export function HeadingDropdownMenu({
           </Button>
         }
       ></DropdownMenuTrigger>
-      <DropdownMenuPortal>
-        <DropdownMenuContent align='start' portal={portal}>
-          <Card>
-            <CardBody>
-              <ButtonGroup>
-                {levels.map((level) => (
-                  <DropdownMenuItem
-                    nativeButton
-                    key={`heading-${level}`}
-                    render={
-                      <HeadingButton
-                        editor={editor}
-                        level={level}
-                        text={`Heading ${level}`}
-                        showTooltip={false}
-                      />
-                    }
-                  ></DropdownMenuItem>
-                ))}
-              </ButtonGroup>
-            </CardBody>
-          </Card>
-        </DropdownMenuContent>
-      </DropdownMenuPortal>
+
+      <DropdownMenuContent align='start'>
+        <Card>
+          <CardBody>
+            <ButtonGroup>
+              {levels.map((level) => (
+                <HeadingButton
+                  key={level}
+                  asMenuItem
+                  editor={editor}
+                  level={level}
+                  text={`Heading ${level}`}
+                  showTooltip={false}
+                />
+              ))}
+            </ButtonGroup>
+          </CardBody>
+        </Card>
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }

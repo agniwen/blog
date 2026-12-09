@@ -34,27 +34,13 @@ Typography uses MiSans from jsDelivr (`misans@4.1.0`, Chinese subsets, Regular/M
 
 Use the shared Skeleton primitive and neutral accent fill, with reduced-motion support. The first homepage document paints the header immediately and holds a list skeleton until posts stream in. A direct article waits for the post so missing URLs stay real 404s. Comments load in parallel and stream into the page once ready. Route transitions use TanStack Router `pendingComponent` with a shared 300 ms delay and 300 ms minimum, and client widgets share that timing through `useDelayedPending`. Keep existing content visible during background refetches. Timing regression checks run with `bun run test:loading`.
 
-## coss UI components
+## Shared UI components
 
-Shared UI uses the official coss registry (`https://coss.com/ui/r/{name}.json`), configured as `@coss` in `components.json`. Add individual components with `bunx shadcn@latest add @coss/<name>`. Do not install the coss style/font preset: MiSans CDN, paper texture, light/dark palettes, selection color and existing layout remain project-owned.
+Shared UI and the Tiptap menu and popover use the unstyled React parts from [UI SDK](https://ui-sdk.dev/docs/react). Import each primitive from its component entry point. The app imports the UI SDK cascade layer and styles its parts with the project’s Tailwind utilities, CSS and theme tokens.
 
-All previously present coss equivalents have been replaced, including Accordion, Alert, AlertDialog, Avatar, Badge, Breadcrumb, Button, Calendar, Card, Checkbox, Collapsible, Combobox, Command, ContextMenu, Dialog, Drawer, Empty, Field, Input, InputGroup, Kbd, Label, Pagination, Popover, Progress, RadioGroup, ScrollArea, Select, Separator, Sheet, Skeleton, Slider, Spinner, Switch, Table, Tabs, Textarea, Toast, Toggle, ToggleGroup and Tooltip. Autocomplete and Fieldset support their composition.
+Use `render={<Link ... />}` for link buttons, keeping one interactive element per control. Pass explicit `loading` to Button and keep loading indicators at the existing 300 ms delay and 300 ms minimum. Use `onValueChange` for Select and `onSelect` for menu actions. The shared wrappers expose the styled `MenuPopup`, `SelectPopup`, `AlertDialogPopup` and `SheetPopup` used by the blog and Studio.
 
-| Previous component                     | coss replacement                                                     |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| dropdown-menu                          | menu (`MenuPopup`, `MenuGroupLabel`)                                 |
-| hover-card                             | preview-card                                                         |
-| button-group                           | group                                                                |
-| input-otp                              | otp-field                                                            |
-| sonner                                 | toast (`ToastProvider`, `toastManager.add`)                          |
-| native-select in the editor            | select (`SelectTrigger`, `SelectValue`, `SelectPopup`, `SelectItem`) |
-| FieldSet / FieldGroup / FieldSeparator | Fieldset / layout div / Separator                                    |
-
-AspectRatio, Carousel, Item, Menubar, NavigationMenu, Resizable and Sidebar have no direct coss counterpart and remain local components; Menubar composes the coss Menu. Background, PageContainer and TimeDisplay remain project-specific. Tiptap's editor primitives retain their editor-specific behavior and theme variables.
-
-Use `render={<Link ... />}` for link buttons, without nested interactive elements. Async actions pass explicit `loading` to Button; the shared button no longer detects promises or manages mutations. Use coss `Popup` / `Panel` names in application code, Base UI `render` composition, and `onValueChange` for Select. Keep loading indicators at the existing 300ms delay / 300ms minimum.
-
-Local adaptations: button radius 6px and original control heights, input/textarea/select radius 8px, text weight no heavier than 500, subtle ghost hover using `accent/50`, and reduced-motion skeletons. Additional coss info/success/warning tokens use muted blue/green/ochre matching the existing chart palette; destructive text uses the existing destructive token.
+Keep the 6px button radius, 8px input/textarea/select radius, original control heights, subtle ghost hover using `accent/50` and reduced-motion skeletons. The info, success and warning tokens use muted blue, green and ochre matching the chart palette.
 
 Article and editor typography share the Typeset rhythm (https://ui.shadcn.com/typeset): 90ch preset (42em at a 15px base, or 630px) content measure, 15px desktop body, 16.875px below 768px, 1.75 line height, and 1.25em paragraph flow. Shared tokens and `.article-container` live in `src/styles/app.css`; both surfaces use the same Tiptap node styles. Keep MiSans and cap heading/emphasis weight at 500. The article reader, sticky article header, editor, and their skeletons use `.article-container` for the same maximum width and gutters, while the homepage uses a compact centered `max-w-[30rem]` container for the profile header and article list.
 
@@ -62,4 +48,4 @@ Use `cursor-default` for clickable controls and upload targets; `<a href>` links
 
 Spotify embeds use the actual `@spell/spotify-card` registry source in `src/components/features/spotify-card.tsx` (https://spell.sh/docs/spotify-card), shared by the reader and Tiptap node. Preserve its cover slide, spinning record SVG and blurred artwork; local changes integrate query/snapshot loading, semantic theme colors, max-500 text weight, default button cursors, delayed skeletons, accessible playback errors and per-instance SVG IDs. Legacy Spotify iframe nodes also render through this component. The editor Spotify tool accepts track links, URIs and embed code, with preview, insertion, replacement and deletion.
 
-Input, Textarea, Select, InputGroup and Combobox focus rings use a thin 1px ring with the existing translucent ring color and a 40%-opacity focus border; avoid restoring the coss default 3px halo.
+Input, Textarea, Select, InputGroup and Combobox focus rings use a thin 1px ring with the existing translucent ring color and a 40%-opacity focus border.

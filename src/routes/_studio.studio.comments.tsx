@@ -196,7 +196,7 @@ function StudioCommentsPage() {
             value={sortOrder}
             onValueChange={(value) => setSortOrder((value as CommentSortOrder) ?? 'newest')}
           >
-            <SelectTrigger className='w-32'>
+            <SelectTrigger aria-label='评论排序' className='w-32'>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>

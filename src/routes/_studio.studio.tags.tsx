@@ -190,7 +190,7 @@ function StudioTagsPage() {
             value={sortOrder}
             onValueChange={(value) => setSortOrder((value as TagSortOrder) ?? 'created-desc')}
           >
-            <SelectTrigger className='w-32'>
+            <SelectTrigger aria-label='标签排序' className='w-32'>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>

@@ -1,6 +1,13 @@
 'use client';
 
-import { ScrollArea as ScrollAreaPrimitive } from '@base-ui/react/scroll-area';
+import {
+  ScrollArea as SdkScrollArea,
+  ScrollAreaViewport,
+  ScrollAreaContent,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaCorner,
+} from '@ui-sdk/react/scroll-area';
 import type React from 'react';
 
 import { cn } from '~/lib/utils';
@@ -14,7 +21,7 @@ export function ScrollArea({
   clampContentMinWidth = true,
   overscrollContain = false,
   ...props
-}: ScrollAreaPrimitive.Root.Props & {
+}: React.ComponentProps<typeof SdkScrollArea> & {
   scrollFade?: boolean;
   scrollbarGutter?: boolean;
   fill?: boolean;
@@ -22,30 +29,34 @@ export function ScrollArea({
   overscrollContain?: boolean;
 }): React.ReactElement {
   return (
-    <ScrollAreaPrimitive.Root className={cn('size-full min-h-0', className)} {...props}>
-      <ScrollAreaPrimitive.Viewport
+    <SdkScrollArea
+      className={cn('group/scroll-area flex size-full min-h-0 flex-col', className)}
+      scrollHideDelay={300}
+      {...props}
+    >
+      <ScrollAreaViewport
         className={cn(
-          'h-full rounded-[inherit] transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+          'h-full min-h-0 flex-1 rounded-[inherit] transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
           overscrollContain &&
-            'data-has-overflow-x:overscroll-x-contain data-has-overflow-y:overscroll-y-contain',
+            'group-data-overflow-x/scroll-area:overscroll-x-contain group-data-overflow-y/scroll-area:overscroll-y-contain',
           scrollFade &&
-            'mask-t-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-start)))] mask-r-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-end)))] mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))] mask-l-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-start)))] [--fade-size:1.5rem]',
-          scrollbarGutter && 'data-has-overflow-x:pb-2.5 data-has-overflow-y:pe-2.5',
+            'mask-t-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-start)))] mask-r-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-end)))] mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))] mask-l-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-start)))] [--fade-size:1.5rem] [--scroll-area-overflow-x-end:inherit] [--scroll-area-overflow-x-start:inherit] [--scroll-area-overflow-y-end:inherit] [--scroll-area-overflow-y-start:inherit]',
+          scrollbarGutter &&
+            'group-data-overflow-x/scroll-area:pb-2.5 group-data-overflow-y/scroll-area:pe-2.5',
         )}
         data-slot='scroll-area-viewport'
       >
-        <ScrollAreaPrimitive.Content
-          className={cn(fill && 'size-full')}
+        <ScrollAreaContent
+          className={cn(fill && 'size-full', clampContentMinWidth && 'w-full min-w-0!')}
           data-slot='scroll-area-content'
-          style={clampContentMinWidth ? { minWidth: 0 } : undefined}
         >
           {children}
-        </ScrollAreaPrimitive.Content>
-      </ScrollAreaPrimitive.Viewport>
+        </ScrollAreaContent>
+      </ScrollAreaViewport>
       <ScrollBar orientation='vertical' />
       <ScrollBar orientation='horizontal' />
-      <ScrollAreaPrimitive.Corner data-slot='scroll-area-corner' />
-    </ScrollAreaPrimitive.Root>
+      <ScrollAreaCorner data-slot='scroll-area-corner' />
+    </SdkScrollArea>
   );
 }
 
@@ -53,23 +64,21 @@ export function ScrollBar({
   className,
   orientation = 'vertical',
   ...props
-}: ScrollAreaPrimitive.Scrollbar.Props): React.ReactElement {
+}: React.ComponentProps<typeof ScrollAreaScrollbar>): React.ReactElement {
   return (
-    <ScrollAreaPrimitive.Scrollbar
+    <ScrollAreaScrollbar
       className={cn(
-        'm-1 flex opacity-0 transition-opacity delay-300 data-hovering:opacity-100 data-hovering:delay-0 data-hovering:duration-100 data-scrolling:opacity-100 data-scrolling:delay-0 data-scrolling:duration-100 data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:w-1.5',
+        'm-1 flex opacity-0 transition-opacity data-visible:opacity-100 data-visible:delay-0 data-visible:duration-100 data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:flex-col data-[orientation=vertical]:w-1.5',
         className,
       )}
       data-slot='scroll-area-scrollbar'
       orientation={orientation}
       {...props}
     >
-      <ScrollAreaPrimitive.Thumb
+      <ScrollAreaThumb
         className='relative flex-1 rounded-full bg-foreground/20'
         data-slot='scroll-area-thumb'
       />
-    </ScrollAreaPrimitive.Scrollbar>
+    </ScrollAreaScrollbar>
   );
 }
-
-export { ScrollAreaPrimitive };

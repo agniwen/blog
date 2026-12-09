@@ -172,7 +172,6 @@ export function ColorHighlightPopover({
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger
-        nativeButton
         render={
           <ColorHighlightPopoverButton
             disabled={!canColorHighlight}

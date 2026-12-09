@@ -76,7 +76,7 @@ export function NavUser() {
             render={
               <SidebarMenuButton
                 size='lg'
-                className='data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground'
+                className='data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground'
               >
                 <Avatar className='h-8 w-8 rounded-lg'>
                   <AvatarImage src={data?.user.image || ''} alt={data?.user.name} />
@@ -115,7 +115,12 @@ export function NavUser() {
                 </div>
               </MenuGroupLabel>
               <MenuSeparator />
-              <MenuItem disabled={isLoggingOut} onClick={handleLogout}>
+              <MenuItem
+                disabled={isLoggingOut}
+                onSelect={() => {
+                  void handleLogout();
+                }}
+              >
                 Log out
               </MenuItem>
             </MenuGroup>

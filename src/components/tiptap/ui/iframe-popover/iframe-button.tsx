@@ -18,7 +18,6 @@ export function IFrameButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        nativeButton
         render={
           <Button data-style='ghost' aria-label='Insert iframe' title='Insert iframe'>
             <IFrameIcon className='tiptap-button-icon' />

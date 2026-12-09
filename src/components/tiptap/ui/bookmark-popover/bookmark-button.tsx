@@ -18,7 +18,6 @@ export function BookmarkButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        nativeButton
         render={
           <Button data-style='ghost' aria-label='Insert bookmark' title='Insert bookmark'>
             <BookmarkIcon className='tiptap-button-icon' />

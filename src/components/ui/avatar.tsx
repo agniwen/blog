@@ -1,13 +1,20 @@
 'use client';
 
-import { Avatar as AvatarPrimitive } from '@base-ui/react/avatar';
+import {
+  Avatar as SdkAvatar,
+  AvatarImage as SdkAvatarImage,
+  AvatarFallback as SdkAvatarFallback,
+} from '@ui-sdk/react/avatar';
 import type React from 'react';
 
 import { cn } from '~/lib/utils';
 
-export function Avatar({ className, ...props }: AvatarPrimitive.Root.Props): React.ReactElement {
+export function Avatar({
+  className,
+  ...props
+}: React.ComponentProps<typeof SdkAvatar>): React.ReactElement {
   return (
-    <AvatarPrimitive.Root
+    <SdkAvatar
       className={cn(
         'relative isolate inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background align-middle text-xs font-medium select-none',
         className,
@@ -21,11 +28,11 @@ export function Avatar({ className, ...props }: AvatarPrimitive.Root.Props): Rea
 export function AvatarImage({
   className,
   ...props
-}: AvatarPrimitive.Image.Props): React.ReactElement {
+}: React.ComponentProps<typeof SdkAvatarImage>): React.ReactElement {
   return (
-    <AvatarPrimitive.Image
+    <SdkAvatarImage
       className={cn(
-        'absolute inset-0 z-10 size-full object-cover data-error:invisible data-loading:invisible',
+        'absolute inset-0 z-10 size-full object-cover not-data-[loading-status=loaded]:invisible',
         className,
       )}
       data-slot='avatar-image'
@@ -37,9 +44,9 @@ export function AvatarImage({
 export function AvatarFallback({
   className,
   ...props
-}: AvatarPrimitive.Fallback.Props): React.ReactElement {
+}: React.ComponentProps<typeof SdkAvatarFallback>): React.ReactElement {
   return (
-    <AvatarPrimitive.Fallback
+    <SdkAvatarFallback
       className={cn(
         'absolute inset-0 flex size-full items-center justify-center rounded-full bg-muted',
         className,
@@ -49,5 +56,3 @@ export function AvatarFallback({
     />
   );
 }
-
-export { AvatarPrimitive };

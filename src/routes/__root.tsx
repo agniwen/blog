@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
-import { type ComponentType, type PropsWithChildren, useEffect, useState } from 'react';
+import { type ComponentType, useEffect, useState } from 'react';
 
 import NotFound from '~/components/features/not-found';
 import { PageError } from '~/components/features/page-error';
@@ -17,9 +17,7 @@ import {
 import '~/styles/app.css';
 
 function DeferredToaster() {
-  const [Provider, setProvider] = useState<ComponentType<
-    PropsWithChildren<{ position?: 'top-center' }>
-  > | null>(null);
+  const [Provider, setProvider] = useState<ComponentType | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +32,7 @@ function DeferredToaster() {
   }, []);
 
   if (!Provider) return null;
-  return <Provider position='top-center'>{null}</Provider>;
+  return <Provider />;
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({

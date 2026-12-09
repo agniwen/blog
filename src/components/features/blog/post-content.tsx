@@ -35,7 +35,7 @@ import {
 } from '~/components/ui/sheet';
 import { TimeDisplay } from '~/components/ui/time-display';
 import { toastManager } from '~/components/ui/toast';
-import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from '~/components/ui/tooltip';
+import { Tooltip, TooltipPopup, TooltipTrigger } from '~/components/ui/tooltip';
 import { useArticleEnhancements } from '~/hooks/use-article-enhancements';
 import { useDelayedPending } from '~/hooks/use-delayed-pending';
 import { fetchPublicPost, fetchPublicPosts, type PostSummary } from '~/lib/api';
@@ -138,10 +138,18 @@ export function PostContent({ id }: { id: string }) {
     if (open || !pendingHeading.current) return;
     const headingId = pendingHeading.current;
     pendingHeading.current = null;
-    const heading = document.getElementById(headingId);
-    heading?.focus({ preventScroll: true });
-    heading?.scrollIntoView({ behavior: articleScrollBehavior(), block: 'start' });
-    void navigate({ hash: headingId, search: true, resetScroll: false, hashScrollIntoView: false });
+    void navigate({
+      hash: headingId,
+      search: true,
+      resetScroll: false,
+      hashScrollIntoView: false,
+    }).then(() => {
+      requestAnimationFrame(() => {
+        const heading = document.getElementById(headingId);
+        heading?.focus({ preventScroll: true });
+        heading?.scrollIntoView({ behavior: articleScrollBehavior(), block: 'start' });
+      });
+    });
   }
 
   return (
@@ -223,7 +231,7 @@ export function PostContent({ id }: { id: string }) {
           <SheetPopup
             side='bottom'
             className='max-h-[70dvh] rounded-t-2xl motion-reduce:transition-none xl:hidden'
-            finalFocus={() => tocFinalFocus.current ?? true}
+            finalFocus={() => tocFinalFocus.current}
             closeProps={{ 'aria-label': '关闭文章目录' }}
           >
             <div className='mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-border' />
@@ -448,43 +456,41 @@ function ArticleToolbar({
   }
 
   return (
-    <TooltipProvider delay={150}>
-      <div
-        role='toolbar'
-        aria-label='文章工具栏'
-        className={cn(
-          'fixed z-20 flex flex-col items-center gap-1.5 lg:right-auto lg:bottom-8 lg:left-[calc(50%+var(--article-width)/2+1.5rem)]',
-          'right-4',
-          hasToc
-            ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
-            : 'bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
-        )}
-      >
-        <Tooltip>
-          <TooltipTrigger
-            type='button'
-            onClick={handleCopyLink}
-            aria-label={copiedLink ? '已复制链接' : '复制链接'}
-            className={TOOLBAR_BUTTON_CLASS}
-          >
-            {copiedLink ? <IconCheck className='size-4' /> : <IconLink className='size-4' />}
-          </TooltipTrigger>
-          <TooltipPopup side='right'>{copiedLink ? '已复制链接' : '复制链接'}</TooltipPopup>
-        </Tooltip>
+    <div
+      role='toolbar'
+      aria-label='文章工具栏'
+      className={cn(
+        'fixed z-20 flex flex-col items-center gap-1.5 lg:right-auto lg:bottom-8 lg:left-[calc(50%+var(--article-width)/2+1.5rem)]',
+        'right-4',
+        hasToc
+          ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'
+          : 'bottom-[calc(1.5rem+env(safe-area-inset-bottom))]',
+      )}
+    >
+      <Tooltip delay={150} closeOnPress={false}>
+        <TooltipTrigger
+          type='button'
+          onClick={handleCopyLink}
+          aria-label={copiedLink ? '已复制链接' : '复制链接'}
+          className={TOOLBAR_BUTTON_CLASS}
+        >
+          {copiedLink ? <IconCheck className='size-4' /> : <IconLink className='size-4' />}
+        </TooltipTrigger>
+        <TooltipPopup side='right'>{copiedLink ? '已复制链接' : '复制链接'}</TooltipPopup>
+      </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger
-            type='button'
-            onClick={handleBackToTop}
-            aria-label='返回顶部'
-            className={TOOLBAR_BUTTON_CLASS}
-          >
-            <IconArrowUp className='size-4' />
-          </TooltipTrigger>
-          <TooltipPopup side='right'>返回顶部</TooltipPopup>
-        </Tooltip>
-      </div>
-    </TooltipProvider>
+      <Tooltip delay={150}>
+        <TooltipTrigger
+          type='button'
+          onClick={handleBackToTop}
+          aria-label='返回顶部'
+          className={TOOLBAR_BUTTON_CLASS}
+        >
+          <IconArrowUp className='size-4' />
+        </TooltipTrigger>
+        <TooltipPopup side='right'>返回顶部</TooltipPopup>
+      </Tooltip>
+    </div>
   );
 }
 

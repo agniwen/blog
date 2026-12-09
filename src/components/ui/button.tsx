@@ -1,7 +1,6 @@
 'use client';
 
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
+import { renderElement, type RenderProp } from '@ui-sdk/react/primitive';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type * as React from 'react';
 
@@ -63,7 +62,8 @@ export const buttonVariants = cva(
   },
 );
 
-export interface ButtonProps extends useRender.ComponentProps<'button'> {
+export interface ButtonProps extends React.ComponentProps<'button'> {
+  render?: RenderProp;
   variant?: VariantProps<typeof buttonVariants>['variant'];
   size?: VariantProps<typeof buttonVariants>['size'];
   shape?: VariantProps<typeof buttonVariants>['shape'];
@@ -105,9 +105,5 @@ export function Button({
     type: typeValue,
   };
 
-  return useRender({
-    defaultTagName: 'button',
-    props: mergeProps<'button'>(defaultProps, props),
-    render,
-  });
+  return renderElement('button', { ...defaultProps, ...props }, render, {});
 }

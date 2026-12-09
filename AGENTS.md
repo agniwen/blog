@@ -26,7 +26,7 @@ For routing, SSR, auth-boundary or dependency changes, run `TEST_BASE_URL=http:/
 
 TypeScript is strict. Use explicit types at module boundaries, PascalCase components, `useCamelCase` hooks, camelCase helpers and `~/` imports. Follow Oxlint/Oxfmt for single quotes, two-space indentation, import ordering and Tailwind sorting. Route filenames follow TanStack Router conventions; keep existing component filenames in kebab-case.
 
-Use existing coss components and semantic color tokens. Add available components with `bunx shadcn@latest add @coss/<name>`; preserve the customized theme instead of installing `@coss/style`. Read `docs/design.md` for component mappings and intentional styling. Preserve the layout, content order, typography sizes and spacing unless asked to change them. Editor stylesheets must not add document-wide resets.
+Use the shared components and semantic color tokens. For UI SDK work, follow the `ui-sdk` skill (the version-matched copy ships at `node_modules/@ui-sdk/core/skills/ui-sdk/SKILL.md`) and read `node_modules/@ui-sdk/react/docs/llms.txt`. Before building a custom primitive, find the relevant heading in `node_modules/@ui-sdk/react/docs/core.md` and read `rendering.md` alongside it. Read `docs/design.md` for intentional styling. Preserve the layout, content order, typography sizes and spacing unless asked to change them. Editor stylesheets must not add document-wide resets.
 
 ## Environment and deployment
 

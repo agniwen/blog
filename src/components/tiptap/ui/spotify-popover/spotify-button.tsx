@@ -14,7 +14,6 @@ export function SpotifyButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        nativeButton
         render={
           <Button data-style='ghost' aria-label='插入 Spotify 歌曲' title='插入 Spotify 歌曲'>
             <IconMusic className='tiptap-button-icon' />

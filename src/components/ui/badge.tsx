@@ -1,7 +1,6 @@
 'use client';
 
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
+import { renderElement, type RenderProp } from '@ui-sdk/react/primitive';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type React from 'react';
 
@@ -36,7 +35,8 @@ export const badgeVariants = cva(
   },
 );
 
-export interface BadgeProps extends useRender.ComponentProps<'span'> {
+export interface BadgeProps extends React.ComponentProps<'span'> {
+  render?: RenderProp;
   variant?: VariantProps<typeof badgeVariants>['variant'];
   size?: VariantProps<typeof badgeVariants>['size'];
 }
@@ -53,9 +53,5 @@ export function Badge({
     'data-slot': 'badge',
   };
 
-  return useRender({
-    defaultTagName: 'span',
-    props: mergeProps<'span'>(defaultProps, props),
-    render,
-  });
+  return renderElement('span', { ...defaultProps, ...props }, render, {});
 }

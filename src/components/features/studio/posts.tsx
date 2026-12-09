@@ -245,7 +245,7 @@ export function Posts() {
               value={tagFilter}
               onValueChange={(value) => setTagFilter(value ?? 'all')}
             >
-              <SelectTrigger className='w-32'>
+              <SelectTrigger aria-label='按标签筛选文章' className='w-32'>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -262,7 +262,7 @@ export function Posts() {
               value={sortOrder}
               onValueChange={(value) => setSortOrder((value as SortOrder) ?? 'created-desc')}
             >
-              <SelectTrigger className='w-32'>
+              <SelectTrigger aria-label='文章排序' className='w-32'>
                 <SelectValue />
               </SelectTrigger>
               <SelectPopup>
@@ -311,7 +311,9 @@ export function Posts() {
                           编辑文章
                         </ContextMenuItem>
                         <ContextMenuItem
-                          onClick={() => handleTogglePublish(post.id, post.published)}
+                          onSelect={() => {
+                            void handleTogglePublish(post.id, post.published);
+                          }}
                         >
                           {post.published ? (
                             <IconEyeOff className='size-4' />
@@ -320,7 +322,7 @@ export function Posts() {
                           )}
                           {post.published ? '转为草稿' : '立即发布'}
                         </ContextMenuItem>
-                        <ContextMenuItem onClick={() => handleSelectDeletePost(post.id)}>
+                        <ContextMenuItem onSelect={() => handleSelectDeletePost(post.id)}>
                           <IconTrash className='size-4' />
                           删除文章
                         </ContextMenuItem>
@@ -366,12 +368,19 @@ export function Posts() {
                               查看线上文章
                             </MenuItem>
                           ) : null}
-                          <MenuItem onClick={() => handleCopyLink(post.id)} className='text-sm'>
+                          <MenuItem
+                            onSelect={() => {
+                              void handleCopyLink(post.id);
+                            }}
+                            className='text-sm'
+                          >
                             <IconCopy className='size-3.5' />
                             复制链接
                           </MenuItem>
                           <MenuItem
-                            onClick={() => handleTogglePublish(post.id, post.published)}
+                            onSelect={() => {
+                              void handleTogglePublish(post.id, post.published);
+                            }}
                             className='text-sm'
                           >
                             {post.published ? (
@@ -383,7 +392,7 @@ export function Posts() {
                           </MenuItem>
                           <MenuSeparator />
                           <MenuItem
-                            onClick={() => handleSelectDeletePost(post.id)}
+                            onSelect={() => handleSelectDeletePost(post.id)}
                             className='text-sm text-destructive'
                           >
                             <IconTrash className='size-3.5' />

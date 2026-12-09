@@ -196,7 +196,7 @@ function StudioUsersPage() {
             value={roleFilter}
             onValueChange={(value) => setRoleFilter((value as RoleFilter) ?? 'all')}
           >
-            <SelectTrigger className='w-32'>
+            <SelectTrigger aria-label='按角色筛选用户' className='w-32'>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>
@@ -212,7 +212,7 @@ function StudioUsersPage() {
             value={sortOrder}
             onValueChange={(value) => setSortOrder((value as UserSortOrder) ?? 'created-desc')}
           >
-            <SelectTrigger className='w-32'>
+            <SelectTrigger aria-label='用户排序' className='w-32'>
               <SelectValue />
             </SelectTrigger>
             <SelectPopup>

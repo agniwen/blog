@@ -10,8 +10,6 @@ import { Card, CardBody } from '~/components/tiptap/ui-primitive/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuPortal,
   DropdownMenuTrigger,
 } from '~/components/tiptap/ui-primitive/dropdown-menu';
 import type { ListType } from '~/components/tiptap/ui/list-button';
@@ -40,11 +38,6 @@ export interface ListDropdownMenuProps extends Omit<ButtonProps, 'type'> {
    * Callback for when the dropdown opens or closes
    */
   onOpenChange?: (isOpen: boolean) => void;
-  /**
-   * Whether to render the dropdown menu in a portal
-   * @default false
-   */
-  portal?: boolean;
 }
 
 const defaultTypes = ['bulletList', 'orderedList', 'taskList'] as ListType[];
@@ -53,7 +46,7 @@ export function ListDropdownMenu({
   types = defaultTypes,
   hideWhenUnavailable = false,
   onOpenChange,
-  portal = false,
+
   ...props
 }: ListDropdownMenuProps) {
   const { editor } = useTiptapEditor(providedEditor);
@@ -80,7 +73,6 @@ export function ListDropdownMenu({
   return (
     <DropdownMenu open={isOpen} onOpenChange={handleOnOpenChange}>
       <DropdownMenuTrigger
-        nativeButton
         render={
           <Button
             className='tiptap-button'
@@ -100,30 +92,25 @@ export function ListDropdownMenu({
           </Button>
         }
       ></DropdownMenuTrigger>
-      <DropdownMenuPortal>
-        <DropdownMenuContent align='start' portal={portal}>
-          <Card>
-            <CardBody>
-              <ButtonGroup>
-                {filteredLists.map((option) => (
-                  <DropdownMenuItem
-                    key={option.type}
-                    nativeButton
-                    render={
-                      <ListButton
-                        editor={editor}
-                        type={option.type}
-                        text={option.label}
-                        showTooltip={false}
-                      />
-                    }
-                  ></DropdownMenuItem>
-                ))}
-              </ButtonGroup>
-            </CardBody>
-          </Card>
-        </DropdownMenuContent>
-      </DropdownMenuPortal>
+
+      <DropdownMenuContent align='start'>
+        <Card>
+          <CardBody>
+            <ButtonGroup>
+              {filteredLists.map((option) => (
+                <ListButton
+                  key={option.type}
+                  asMenuItem
+                  editor={editor}
+                  type={option.type}
+                  text={option.label}
+                  showTooltip={false}
+                />
+              ))}
+            </ButtonGroup>
+          </CardBody>
+        </Card>
+      </DropdownMenuContent>
     </DropdownMenu>
   );
 }

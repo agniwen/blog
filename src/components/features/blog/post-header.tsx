@@ -130,9 +130,9 @@ export function PostHeader({ title, postId }: { title?: string | null; postId?: 
                 <MenuTrigger
                   aria-label='用户菜单'
                   className={cn(
-                    '-mr-1.5 inline-flex size-8 items-center justify-center rounded-lg text-foreground/80 transition-colors duration-200 outline-none hover:bg-foreground/[0.045] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-foreground/[0.045] motion-reduce:transition-none dark:hover:bg-foreground/[0.08] dark:data-popup-open:bg-foreground/[0.08]',
+                    '-mr-1.5 inline-flex size-8 items-center justify-center rounded-lg text-foreground/80 transition-colors duration-200 outline-none hover:bg-foreground/[0.045] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none dark:hover:bg-foreground/[0.08] data-open:bg-foreground/[0.045] dark:data-open:bg-foreground/[0.08]',
                     scrolled &&
-                      'max-md:bg-popover/75 max-md:shadow-2xs max-md:ring-1 max-md:ring-border/50 max-md:backdrop-blur-md max-md:hover:bg-popover/90 max-md:data-popup-open:bg-popover/90',
+                      'max-md:bg-popover/75 max-md:shadow-2xs max-md:ring-1 max-md:ring-border/50 max-md:backdrop-blur-md max-md:hover:bg-popover/90 max-md:data-open:bg-popover/90',
                   )}
                 >
                   <IconMenu2 className='size-4.5' />
@@ -156,7 +156,13 @@ export function PostHeader({ title, postId }: { title?: string | null; postId?: 
                       <MenuSeparator />
                     </>
                   ) : null}
-                  <MenuItem disabled={isLoggingOut} onClick={handleLogout} className='text-sm'>
+                  <MenuItem
+                    disabled={isLoggingOut}
+                    onSelect={() => {
+                      void handleLogout();
+                    }}
+                    className='text-sm'
+                  >
                     <IconLogout className='size-4' />
                     退出登录
                   </MenuItem>

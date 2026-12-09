@@ -1,6 +1,6 @@
 'use client';
 
-import { Fieldset as FieldsetPrimitive } from '@base-ui/react/fieldset';
+import { FieldSet as SdkFieldset, FieldLegend as SdkFieldsetLegend } from '@ui-sdk/react/field';
 import type React from 'react';
 
 import { cn } from '~/lib/utils';
@@ -8,20 +8,18 @@ import { cn } from '~/lib/utils';
 export function Fieldset({
   className,
   ...props
-}: FieldsetPrimitive.Root.Props): React.ReactElement {
-  return <FieldsetPrimitive.Root className={className} data-slot='fieldset' {...props} />;
+}: React.ComponentProps<typeof SdkFieldset>): React.ReactElement {
+  return <SdkFieldset className={className} data-slot='fieldset' {...props} />;
 }
 export function FieldsetLegend({
   className,
   ...props
-}: FieldsetPrimitive.Legend.Props): React.ReactElement {
+}: React.ComponentProps<typeof SdkFieldsetLegend>): React.ReactElement {
   return (
-    <FieldsetPrimitive.Legend
+    <SdkFieldsetLegend
       className={cn('font-medium text-foreground', className)}
       data-slot='fieldset-legend'
       {...props}
     />
   );
 }
-
-export { FieldsetPrimitive };

@@ -1,68 +1,22 @@
 'use client';
 
-import { Dialog as SheetPrimitive } from '@base-ui/react/dialog';
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
 import { IconX } from '@tabler/icons-react';
+import {
+  Dialog as Sheet,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger as SheetTrigger,
+} from '@ui-sdk/react/dialog';
 import type React from 'react';
 
 import { Button } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { cn } from '~/lib/utils';
 
-export const Sheet: typeof SheetPrimitive.Root = SheetPrimitive.Root;
-
-export const SheetPortal: typeof SheetPrimitive.Portal = SheetPrimitive.Portal;
-
-export function SheetTrigger(props: SheetPrimitive.Trigger.Props): React.ReactElement {
-  return <SheetPrimitive.Trigger data-slot='sheet-trigger' {...props} />;
-}
-
-export function SheetClose(props: SheetPrimitive.Close.Props): React.ReactElement {
-  return <SheetPrimitive.Close data-slot='sheet-close' {...props} />;
-}
-
-export function SheetBackdrop({
-  className,
-  ...props
-}: SheetPrimitive.Backdrop.Props): React.ReactElement {
-  return (
-    <SheetPrimitive.Backdrop
-      className={cn(
-        'fixed inset-0 z-50 bg-black/32 backdrop-blur-sm transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0',
-        className,
-      )}
-      data-slot='sheet-backdrop'
-      {...props}
-    />
-  );
-}
-
-export function SheetViewport({
-  className,
-  side,
-  variant = 'default',
-  ...props
-}: SheetPrimitive.Viewport.Props & {
-  side?: 'right' | 'left' | 'top' | 'bottom';
-  variant?: 'default' | 'inset';
-}): React.ReactElement {
-  return (
-    <SheetPrimitive.Viewport
-      className={cn(
-        'fixed inset-0 z-50 grid',
-        side === 'bottom' && 'grid grid-rows-[1fr_auto] pt-12',
-        side === 'top' && 'grid grid-rows-[auto_1fr] pb-12',
-        side === 'left' && 'flex justify-start',
-        side === 'right' && 'flex justify-end',
-        variant === 'inset' && 'sm:p-4',
-        className,
-      )}
-      data-slot='sheet-viewport'
-      {...props}
-    />
-  );
-}
+export { Sheet, SheetTrigger };
 
 export function SheetPopup({
   className,
@@ -71,59 +25,57 @@ export function SheetPopup({
   side = 'right',
   variant = 'default',
   closeProps,
-  portalProps,
+  'data-slot': slot = 'sheet-popup',
   ...props
-}: SheetPrimitive.Popup.Props & {
+}: Omit<React.ComponentProps<typeof DialogContent>, 'children'> & {
+  children?: React.ReactNode;
+  'data-slot'?: string;
   showCloseButton?: boolean;
   side?: 'right' | 'left' | 'top' | 'bottom';
   variant?: 'default' | 'inset';
-  closeProps?: SheetPrimitive.Close.Props;
-  portalProps?: SheetPrimitive.Portal.Props;
+  closeProps?: React.ComponentProps<typeof DialogClose>;
 }): React.ReactElement {
   return (
-    <SheetPortal {...portalProps}>
-      <SheetBackdrop />
-      <SheetViewport side={side} variant={variant}>
-        <SheetPrimitive.Popup
-          className={cn(
-            'relative flex max-h-full min-h-0 w-full min-w-0 flex-col bg-popover text-popover-foreground shadow-lg/5 transition-[opacity,translate] duration-200 ease-in-out will-change-transform not-dark:bg-clip-padding before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:opacity-0 data-starting-style:opacity-0 max-sm:before:hidden dark:before:shadow-[0_-1px_--theme(--color-white/6%)]',
-            side === 'bottom' &&
-              'row-start-2 border-t data-ending-style:translate-y-8 data-starting-style:translate-y-8',
-            side === 'top' &&
-              'border-b data-ending-style:-translate-y-8 data-starting-style:-translate-y-8',
-            side === 'left' &&
-              'w-[calc(100%-(--spacing(12)))] max-w-md border-e data-ending-style:-translate-x-8 data-starting-style:-translate-x-8',
-            side === 'right' &&
-              'col-start-2 w-[calc(100%-(--spacing(12)))] max-w-md border-s data-ending-style:translate-x-8 data-starting-style:translate-x-8',
-            variant === 'inset' &&
-              'before:hidden sm:rounded-2xl sm:border sm:before:rounded-[calc(var(--radius-2xl)-1px)] sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-2xl)-1px)]',
-            className,
-          )}
-          data-slot='sheet-popup'
-          {...props}
-        >
-          {children}
-          {showCloseButton && (
-            <SheetPrimitive.Close
-              aria-label='Close'
-              className='absolute end-2 top-2'
-              render={<Button size='icon' variant='ghost' />}
-              {...closeProps}
-            >
-              <IconX className='size-4' />
-            </SheetPrimitive.Close>
-          )}
-        </SheetPrimitive.Popup>
-      </SheetViewport>
-    </SheetPortal>
+    <>
+      <DialogBackdrop className='fixed inset-0 bg-black/32 backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none' />
+      <DialogContent
+        className={cn(
+          'fixed inset-auto m-0 flex max-h-dvh min-h-0 w-full min-w-0 flex-col overflow-visible bg-popover text-popover-foreground shadow-lg/5 transition-[opacity,translate] duration-200 ease-in-out will-change-transform not-dark:bg-clip-padding before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:opacity-0 data-starting-style:opacity-0 max-sm:before:hidden dark:before:shadow-[0_-1px_--theme(--color-white/6%)]',
+          side === 'bottom' &&
+            'inset-x-0 bottom-0 max-h-[calc(100dvh-3rem)] border-t data-ending-style:translate-y-8 data-starting-style:translate-y-8',
+          side === 'top' &&
+            'inset-x-0 top-0 max-h-[calc(100dvh-3rem)] border-b data-ending-style:-translate-y-8 data-starting-style:-translate-y-8',
+          side === 'left' &&
+            'inset-y-0 start-0 w-[calc(100%-(--spacing(12)))] max-w-md border-e data-ending-style:-translate-x-8 data-starting-style:-translate-x-8',
+          side === 'right' &&
+            'inset-y-0 end-0 w-[calc(100%-(--spacing(12)))] max-w-md border-s data-ending-style:translate-x-8 data-starting-style:translate-x-8',
+          variant === 'inset' &&
+            'before:hidden sm:m-4 sm:rounded-2xl sm:border sm:before:rounded-[calc(var(--radius-2xl)-1px)] sm:**:data-[slot=sheet-footer]:rounded-b-[calc(var(--radius-2xl)-1px)]',
+          className,
+        )}
+        render={<div data-slot={slot} />}
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogClose
+            aria-label='Close'
+            className='absolute end-2 top-2'
+            render={<Button size='icon' variant='ghost' />}
+            {...closeProps}
+          >
+            <IconX className='size-4' />
+          </DialogClose>
+        )}
+      </DialogContent>
+    </>
   );
 }
 
 export function SheetHeader({
   className,
-  render,
   ...props
-}: useRender.ComponentProps<'div'>): React.ReactElement {
+}: React.ComponentProps<'div'>): React.ReactElement {
   const defaultProps = {
     className: cn(
       'flex flex-col gap-2 p-6 in-[[data-slot=sheet-popup]:has([data-slot=sheet-panel])]:pb-3 max-sm:pb-4',
@@ -132,19 +84,14 @@ export function SheetHeader({
     'data-slot': 'sheet-header',
   };
 
-  return useRender({
-    defaultTagName: 'div',
-    props: mergeProps<'div'>(defaultProps, props),
-    render,
-  });
+  return <div {...defaultProps} {...props} />;
 }
 
 export function SheetFooter({
   className,
   variant = 'default',
-  render,
   ...props
-}: useRender.ComponentProps<'div'> & {
+}: React.ComponentProps<'div'> & {
   variant?: 'default' | 'bare';
 }): React.ReactElement {
   const defaultProps = {
@@ -158,19 +105,15 @@ export function SheetFooter({
     'data-slot': 'sheet-footer',
   };
 
-  return useRender({
-    defaultTagName: 'div',
-    props: mergeProps<'div'>(defaultProps, props),
-    render,
-  });
+  return <div {...defaultProps} {...props} />;
 }
 
 export function SheetTitle({
   className,
   ...props
-}: SheetPrimitive.Title.Props): React.ReactElement {
+}: React.ComponentProps<typeof DialogTitle>): React.ReactElement {
   return (
-    <SheetPrimitive.Title
+    <DialogTitle
       className={cn('font-heading text-xl leading-none font-medium', className)}
       data-slot='sheet-title'
       {...props}
@@ -181,9 +124,9 @@ export function SheetTitle({
 export function SheetDescription({
   className,
   ...props
-}: SheetPrimitive.Description.Props): React.ReactElement {
+}: React.ComponentProps<typeof DialogDescription>): React.ReactElement {
   return (
-    <SheetPrimitive.Description
+    <DialogDescription
       className={cn('text-sm text-muted-foreground', className)}
       data-slot='sheet-description'
       {...props}
@@ -194,9 +137,8 @@ export function SheetDescription({
 export function SheetPanel({
   className,
   scrollFade = true,
-  render,
   ...props
-}: useRender.ComponentProps<'div'> & {
+}: React.ComponentProps<'div'> & {
   scrollFade?: boolean;
 }): React.ReactElement {
   const defaultProps = {
@@ -208,14 +150,8 @@ export function SheetPanel({
   };
 
   return (
-    <ScrollArea overscrollContain scrollFade={scrollFade}>
-      {useRender({
-        defaultTagName: 'div',
-        props: mergeProps<'div'>(defaultProps, props),
-        render,
-      })}
+    <ScrollArea className='h-auto min-h-0 flex-1' overscrollContain scrollFade={scrollFade}>
+      <div {...defaultProps} {...props} />
     </ScrollArea>
   );
 }
-
-export { SheetPrimitive, SheetBackdrop as SheetOverlay, SheetPopup as SheetContent };
