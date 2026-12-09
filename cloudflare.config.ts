@@ -31,6 +31,7 @@ export default defineConfig(({ isPreview, mode }) => {
       domains: isPreview ? [] : ['akumanoko.com', 'www.akumanoko.com'],
       observability: { enabled: true, headSamplingRate: 1, traces: { enabled: true } },
       env: {
+        ASSETS: bindings.assets(),
         DB: bindings.d1({ name: 'blog', id: d1DatabaseId, dev: { remote: true } }),
         BETTER_AUTH_URL: bindings.text(
           localEnv ? localEnv.BETTER_AUTH_URL || 'http://localhost:3000' : 'https://akumanoko.com',

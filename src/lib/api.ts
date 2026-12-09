@@ -1,11 +1,21 @@
+import { createIsomorphicFn } from '@tanstack/react-start';
 import { DetailedError, parseResponse } from 'hono/client';
 
 import { hono } from '~/lib/hono';
+import { hasSessionCredentials } from '~/lib/session-credentials';
 
-export async function fetchSession() {
+async function fetchSessionFromApi() {
   const res = await parseResponse(hono.api.session.$get());
   return res.data;
 }
+
+export const fetchSession = createIsomorphicFn()
+  .server(async (): ReturnType<typeof fetchSessionFromApi> => {
+    const { getRequest } = await import('@tanstack/react-start/server');
+    if (!hasSessionCredentials(getRequest().headers)) return null;
+    return fetchSessionFromApi();
+  })
+  .client(fetchSessionFromApi);
 
 export async function fetchPublicPosts() {
   const res = await parseResponse(hono.api.posts.public.$get());

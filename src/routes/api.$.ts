@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { app } from '~/server';
-
-const handler = ({ request }: { request: Request }) => app.fetch(request);
+async function handler({ request }: { request: Request }): Promise<Response> {
+  const { app } = await import('~/server');
+  return app.fetch(request);
+}
 
 export const Route = createFileRoute('/api/$')({
   server: {

@@ -1,6 +1,8 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 
+import { coverImageSource } from '../src/lib/cover-image';
+
 const baseUrl = process.env.TEST_BASE_URL;
 async function request(path, expectedStatus, init = {}) {
   const response = await fetch(new URL(path, baseUrl), {
@@ -28,7 +30,7 @@ test.skipIf(!baseUrl)(
     const { data: posts } = await postsResponse.json();
     assert.match(home, /<html[^>]*\blang="zh-CN"/);
     assert.match(home, /<title>wen<\/title>/);
-    assert.match(home, /property="og:image"/);
+    assert.match(home, /property="og:image"[^>]*content="[^"]*\/og-default\.png"/);
     assert.match(home, /name="twitter:card"\s+content="summary_large_image"/);
     assert.match(home, /rel="canonical"/);
     assert.match(home, /type="application\/rss\+xml"/);
@@ -85,10 +87,13 @@ test.skipIf(!baseUrl)(
       assert.match(article, /<h1[^>]*>[^<]+<\/h1>/);
       assert.match(article, /<meta name="description" content="/);
       assert.match(article, /property="og:type"\s+content="article"/);
-      assert.match(
-        article,
-        new RegExp(`property="og:image"[^>]*content="[^"]*\\/og\\?id=${encodedId}`),
-      );
+      const ogImage = article.match(/property="og:image"[^>]*content="([^"]*)"/)?.[1];
+      const cover = banner ? coverImageSource(banner) : null;
+      if (cover) {
+        assert.equal(ogImage, cover.href);
+      } else {
+        assert.match(ogImage ?? '', /\/og-default\.png$/);
+      }
       assert.match(article, /name="twitter:card"\s+content="summary_large_image"/);
       assert.match(article, /rel="canonical"/);
       assert.match(article, /class="tiptap ProseMirror"/);
@@ -97,17 +102,22 @@ test.skipIf(!baseUrl)(
       if (banner) assert.match(article, /<img\b[^>]*data-slot="article-banner-image"/);
       assert.ok(xml.includes(`/blog/${encodedId}</loc>`), 'published article missing from sitemap');
     }
+    const staticOg = await request('/og-default.png', 200);
+    assert.match(staticOg.headers.get('content-type'), /image\/png/);
+    const staticOgBytes = new Uint8Array(await staticOg.arrayBuffer());
+    assert.deepEqual([...staticOgBytes.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+
     const homeOg = await request('/og', 200);
     assert.match(homeOg.headers.get('content-type'), /image\/png/);
     assert.match(homeOg.headers.get('cache-control'), /public/);
     const homeOgBytes = new Uint8Array(await homeOg.arrayBuffer());
-    assert.deepEqual([...homeOgBytes.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+    assert.deepEqual(homeOgBytes, staticOgBytes);
 
     if (ids.length > 0) {
       const postOg = await request(`/og?id=${encodeURIComponent(ids[0])}`, 200);
       assert.match(postOg.headers.get('content-type'), /image\/png/);
       const postOgBytes = new Uint8Array(await postOg.arrayBuffer());
-      assert.deepEqual([...postOgBytes.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+      assert.deepEqual(postOgBytes, staticOgBytes);
     }
 
     const missingOg = await request('/og?id=migration-smoke-missing-post', 404);
@@ -151,6 +161,9 @@ test.skipIf(!baseUrl)(
     const session = await request('/api/auth/get-session', 200);
     assert.match(session.headers.get('cache-control'), /private, no-store/);
     assert.equal(await session.json(), null);
+    const sessionSummary = await request('/api/session', 200);
+    assert.match(sessionSummary.headers.get('cache-control'), /private, no-store/);
+    assert.deepEqual(await sessionSummary.json(), { code: 200, data: null });
     assert.notEqual(
       session.headers.get('access-control-allow-origin'),
       '*',

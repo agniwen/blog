@@ -8,8 +8,9 @@ import { BlogPostSkeleton } from '~/components/features/page-skeletons';
 import { CommentsLoader } from '~/components/features/post-loader';
 import { PageContainer } from '~/components/ui/page-container';
 import { fetchPublicComments, fetchPublicPost, type PostDetail, type PostSummary } from '~/lib/api';
+import { coverImageSource } from '~/lib/cover-image';
 import {
-  buildPostOgUrl,
+  buildHomeOgUrl,
   getSiteOrigin,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
@@ -59,7 +60,8 @@ export const Route = createFileRoute('/_blog/blog/$id')({
     const postTitle = post?.title || SITE_TITLE;
     const description = post?.description || post?.summary || SITE_DESCRIPTION;
     const url = `${origin}/blog/${encodeURIComponent(params.id)}`;
-    const ogImage = buildPostOgUrl(origin, params.id, post?.updatedAt);
+    const ogCover = post?.banner ? coverImageSource(post.banner) : null;
+    const ogImage = ogCover?.href ?? buildHomeOgUrl(origin);
     const meta: Array<Record<string, string>> = [
       { title: post?.title ? `${post.title} · ${SITE_TITLE}` : SITE_TITLE },
       { name: 'description', content: description },
@@ -70,15 +72,19 @@ export const Route = createFileRoute('/_blog/blog/$id')({
       { property: 'og:description', content: description },
       { property: 'og:url', content: url },
       { property: 'og:image', content: ogImage },
-      { property: 'og:image:width', content: String(OG_IMAGE_WIDTH) },
-      { property: 'og:image:height', content: String(OG_IMAGE_HEIGHT) },
-      { property: 'og:image:type', content: 'image/png' },
       { property: 'og:image:alt', content: postTitle },
       { name: 'twitter:card', content: 'summary_large_image' },
       { name: 'twitter:title', content: postTitle },
       { name: 'twitter:description', content: description },
       { name: 'twitter:image', content: ogImage },
     ];
+    if (!ogCover) {
+      meta.push(
+        { property: 'og:image:width', content: String(OG_IMAGE_WIDTH) },
+        { property: 'og:image:height', content: String(OG_IMAGE_HEIGHT) },
+        { property: 'og:image:type', content: 'image/png' },
+      );
+    }
     if (post?.createdAt) {
       meta.push({
         property: 'article:published_time',
