@@ -50,8 +50,15 @@ test('article parsing works without a DOM under browser export conditions', asyn
 
 test('article images get distinct, hydration-stable paper edges while retaining their attributes', async () => {
   const { ArticleBody, prepareArticleBody } = await loadArticleBody();
-  const html =
-    '<a href="/original"><img src="/same.jpg" alt="First" width="640" height="480" loading="lazy" srcset="/small.jpg 320w, /same.jpg 640w" class="rounded-lg" style="max-width:320px"></a><img src="/same.jpg" alt="Second"><span data-type="emoji"><img src="/emoji.svg" alt="Emoji"></span><img class="bookmark-favicon" src="/favicon.ico" alt="Site">';
+  const html = [
+    '<a href="/original"><img src="/same.jpg" alt="First" width="640" height="480" loading="lazy" srcset="/small.jpg 320w, /same.jpg 640w" class="rounded-lg" style="max-width:320px"></a>',
+    '<img src="/same.jpg" alt="Second">',
+    '<span data-type="emoji"><img src="/emoji.svg" alt="Emoji"></span>',
+    '<div data-type="bookmark" class="bookmark-node"><a class="bookmark-card" href="https://example.com/">',
+    '<img class="bookmark-favicon" src="/favicon.ico" alt="Site">',
+    '<div class="bookmark-image-container"><img class="bookmark-image" src="/cover.jpg" alt="Bookmark cover"></div>',
+    '</a></div>',
+  ].join('');
   const article = prepareArticleBody(html);
   const render = (imageSeed) =>
     renderToStaticMarkup(ArticleBody({ article, imageSeed, hasBanner: true }));
@@ -64,7 +71,7 @@ test('article images get distinct, hydration-stable paper edges while retaining 
     for (const child of node.children ?? []) visit(child);
   }
   visit(parseDocument(first));
-  expect(images).toHaveLength(4);
+  expect(images).toHaveLength(5);
   expect(images[0].class).toContain('paper-image');
   expect(images[1].class).toContain('paper-image');
   expect(images[0].style.split('--paper-image-mask:')[1]).not.toBe(
@@ -83,6 +90,9 @@ test('article images get distinct, hydration-stable paper edges while retaining 
   expect(images[1].loading).toBe('lazy');
   expect(images[2].class).toBeUndefined();
   expect(images[3].class).toBe('bookmark-favicon');
+  expect(images[4].class).toBe('bookmark-image');
+  expect(images[4].style).toBeUndefined();
+  expect(first).toContain('href="https://example.com/"');
 });
 
 test('article headings keep authored anchors and provide stable default IDs in SSR', async () => {

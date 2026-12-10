@@ -6,15 +6,15 @@ import { PaperImage } from '~/components/features/blog/paper-image';
 import { SpotifyCard } from '~/components/features/spotify-card';
 import { parseSpotifyTrack, spotifySnapshot } from '~/lib/spotify';
 
-/** 跳过书签 favicon 与表情节点，避免给内联小图标叠加毛边纸张遮罩。 */
-function isInlineIcon(node: Element): boolean {
-  if (node.attribs.class?.split(/\s+/).includes('bookmark-favicon')) return true;
+function isArticleIllustration(node: Element): boolean {
+  const classes = node.attribs.class?.split(/\s+/);
+  if (classes?.includes('bookmark-favicon') || classes?.includes('bookmark-image')) return false;
   let ancestor: Element | null = node;
   while (ancestor instanceof Element) {
-    if (ancestor.attribs['data-type'] === 'emoji') return true;
+    if (ancestor.attribs['data-type'] === 'emoji') return false;
     ancestor = ancestor.parent instanceof Element ? ancestor.parent : null;
   }
-  return false;
+  return true;
 }
 
 export function prepareArticleBody(html: string | null | undefined) {
@@ -52,7 +52,7 @@ function renderArticleNodes({ article, imageSeed, hasBanner, onPreviewImage }: A
       {domToReact(article.document.children as DOMNode[], {
         replace(node) {
           if (!(node instanceof Element)) return;
-          if (node.name === 'img' && !isInlineIcon(node)) {
+          if (node.name === 'img' && isArticleIllustration(node)) {
             const index = imageIndex++;
             const imageProps = attributesToProps(node.attribs, 'img');
             const image = (
