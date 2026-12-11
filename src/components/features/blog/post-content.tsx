@@ -101,10 +101,6 @@ export function PostContent({ id }: { id: string }) {
   const activeId = useArticleEnhancements(bodyRef, bodyHtml) ?? tocItems[0]?.id;
 
   const wordCount = useMemo(() => (html ? countArticleWords(html) : 0), [html]);
-  const showUpdatedAt =
-    data?.createdAt &&
-    data.updatedAt &&
-    new Date(data.updatedAt).getTime() - new Date(data.createdAt).getTime() > 86_400_000;
 
   const { prevPost, nextPost } = useMemo(() => {
     if (!postList || postList.length < 2) return { prevPost: null, nextPost: null };
@@ -170,11 +166,6 @@ export function PostContent({ id }: { id: string }) {
             <IconCalendar className='size-3.5' />
             <TimeDisplay value={data?.createdAt} options={{ format: 'YYYY年MM月DD日' }} />
           </span>
-          {showUpdatedAt ? (
-            <span className='inline-flex items-center gap-1'>
-              更新于 <TimeDisplay value={data?.updatedAt} options={{ format: 'YYYY年MM月DD日' }} />
-            </span>
-          ) : null}
           {wordCount > 0 ? (
             <span className='inline-flex items-center gap-1.5'>
               <IconClock className='size-3.5' />约 {wordCount.toLocaleString()} 字 ·{' '}
