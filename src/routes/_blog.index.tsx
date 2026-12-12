@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { Suspense } from 'react';
 
-import { HomeAsciiSky } from '~/components/features/blog/home-ascii-sky';
+import { HomeSky } from '~/components/features/blog/home-sky';
 import { PostList } from '~/components/features/blog/post-list';
 import { HomeSkeleton } from '~/components/features/page-skeletons';
 import { PostListLoader } from '~/components/features/post-loader';
@@ -62,7 +62,7 @@ export const Route = createFileRoute('/_blog/')({
 function Home() {
   return (
     <div className='relative w-full overflow-x-clip'>
-      <HomeAsciiSky />
+      <HomeSky />
       <PageContainer className='home relative z-10 mx-auto w-full max-w-[30rem] px-5 pt-24 pb-16 sm:pt-36 sm:pb-24'>
         <header className='flex flex-col items-start text-left'>
           <div className='home-avatar size-18'>
