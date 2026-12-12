@@ -310,17 +310,6 @@
   object-fit: cover;
 }
 
-.article-banner-backdrop {
-  /* Leave a softer patch under the sticky title in its initial position. */
-  --title-center: max(7rem, 50% - var(--article-width) / 2 + 6rem);
-  image-rendering: pixelated;
-  filter: saturate(1.4);
-  mask-image:
-    radial-gradient(ellipse 15rem 4rem at var(--title-center) 2.25rem, rgb(0 0 0 / 36%) 22%, black),
-    linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 18%) 38%, transparent 94%);
-  mask-composite: intersect;
-}
-
 /* Per-image alpha masks roughen only the edges, preserving image layout/cropping. */
 .post-content img.paper-image,
 .post-content canvas.paper-image,

@@ -149,7 +149,7 @@ export function PostContent({ id }: { id: string }) {
   }
 
   return (
-    <div className='post-content'>
+    <div className='post-content relative'>
       {data?.banner ? (
         <BannerBloom
           key={data.banner}

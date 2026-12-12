@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { observeBannerBackdrop } from '~/components/features/blog/banner-backdrop';
 import { PaperImage } from '~/components/features/blog/paper-image';
 import { Skeleton } from '~/components/ui/skeleton';
 import { coverImageSrcSet, coverSizes } from '~/lib/cover-image';
@@ -160,18 +159,10 @@ function fillWetField(
 export function BannerBloom({ src, alt, seed }: { src: string; alt: string; seed: string }) {
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const backdropRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<'static' | 'loading' | 'blooming' | 'ready'>('static');
   const [originalOnly, setOriginalOnly] = useState(false);
   const [backdropSrc, setBackdropSrc] = useState<string>();
   const srcSet = originalOnly ? undefined : coverImageSrcSet(src);
-
-  useEffect(() => {
-    const canvas = backdropRef.current;
-    const image = imageRef.current;
-    if (!backdropSrc || !canvas || !image) return;
-    return observeBannerBackdrop(canvas, image);
-  }, [backdropSrc]);
 
   useEffect(() => {
     const image = imageRef.current;
@@ -269,58 +260,51 @@ export function BannerBloom({ src, alt, seed }: { src: string; alt: string; seed
   }, []);
 
   return (
-    <>
-      <canvas
-        ref={backdropRef}
-        aria-hidden='true'
-        className='article-banner-backdrop pointer-events-none absolute top-0 left-1/2 -z-10 h-52 w-screen -translate-x-1/2 select-none sm:h-80'
+    <div
+      className='pointer-events-none relative mb-8 aspect-16/10 bg-background *:select-none'
+      aria-busy={phase === 'loading'}
+    >
+      <PaperImage
+        ref={imageRef}
+        data-slot='article-banner-image'
+        seed={seed}
+        className={cn(
+          'absolute inset-0 z-2 h-full w-full object-cover',
+          phase === 'blooming' && 'opacity-0',
+        )}
+        src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? coverSizes : undefined}
+        fetchPriority='high'
+        onLoad={(event) => {
+          const image = event.currentTarget;
+          setBackdropSrc(image.currentSrc || image.src);
+        }}
+        onError={srcSet ? () => setOriginalOnly(true) : undefined}
+        alt={alt}
       />
-      <div
-        className='pointer-events-none relative mb-8 aspect-16/10 bg-background *:select-none'
-        aria-busy={phase === 'loading'}
-      >
-        <PaperImage
-          ref={imageRef}
-          data-slot='article-banner-image'
-          seed={seed}
+      <canvas
+        ref={canvasRef}
+        className={cn(
+          'paper-image absolute inset-0 z-2 h-full w-full bg-background',
+          phase !== 'blooming' && 'invisible',
+        )}
+        style={paperImageStyle(seed)}
+        aria-hidden='true'
+      />
+      {phase === 'loading' ? (
+        <Skeleton className='absolute inset-0 z-3 h-full w-full rounded-none' />
+      ) : null}
+      {backdropSrc ? (
+        <img
           className={cn(
-            'absolute inset-0 z-2 h-full w-full object-cover',
-            phase === 'blooming' && 'opacity-0',
+            'pointer-events-none absolute top-10 left-0 z-1 aspect-16/10 w-full rounded-xs object-cover blur-3xl transition-opacity duration-700 ease-out motion-reduce:transition-none starting:opacity-0',
+            phase === 'ready' ? 'opacity-30' : 'opacity-0',
           )}
-          src={src}
-          srcSet={srcSet}
-          sizes={srcSet ? coverSizes : undefined}
-          fetchPriority='high'
-          onLoad={(event) => {
-            const image = event.currentTarget;
-            setBackdropSrc(image.currentSrc || image.src);
-          }}
-          onError={srcSet ? () => setOriginalOnly(true) : undefined}
-          alt={alt}
+          src={backdropSrc}
+          alt=''
         />
-        <canvas
-          ref={canvasRef}
-          className={cn(
-            'paper-image absolute inset-0 z-2 h-full w-full bg-background',
-            phase !== 'blooming' && 'invisible',
-          )}
-          style={paperImageStyle(seed)}
-          aria-hidden='true'
-        />
-        {phase === 'loading' ? (
-          <Skeleton className='absolute inset-0 z-3 h-full w-full rounded-none' />
-        ) : null}
-        {backdropSrc ? (
-          <img
-            className={cn(
-              'pointer-events-none absolute top-10 left-0 z-1 aspect-16/10 w-full rounded-xs object-cover blur-3xl transition-opacity duration-700 ease-out motion-reduce:transition-none starting:opacity-0',
-              phase === 'ready' ? 'opacity-30' : 'opacity-0',
-            )}
-            src={backdropSrc}
-            alt=''
-          />
-        ) : null}
-      </div>
-    </>
+      ) : null}
+    </div>
   );
 }
