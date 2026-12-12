@@ -117,7 +117,7 @@ function BlogPage() {
   const comments = hasPost ? <Comments key={id} id={id} /> : null;
 
   return (
-    <PageContainer className='article-container pt-20 sm:pt-24'>
+    <PageContainer className='article-container relative isolate pt-20 sm:pt-24'>
       <PostHeader title={post.title ?? SITE_TITLE} postId={id} />
       <PostContent key={`post:${id}`} id={id} />
       {comments && commentsReady ? (
