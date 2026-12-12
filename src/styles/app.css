@@ -317,7 +317,7 @@
   filter: saturate(1.4);
   mask-image:
     radial-gradient(ellipse 15rem 4rem at var(--title-center) 2.25rem, rgb(0 0 0 / 36%) 22%, black),
-    linear-gradient(rgb(0 0 0 / 68%), rgb(0 0 0 / 32%) 38%, transparent 94%);
+    linear-gradient(rgb(0 0 0 / 40%), rgb(0 0 0 / 18%) 38%, transparent 94%);
   mask-composite: intersect;
 }
 
@@ -588,23 +588,24 @@ a[href] :is(button, [role='button']) {
   --sky-top: #7eb2dc;
   --sky-mid: #aed1eb;
   --sky-bottom: #dfeaf2;
-  --sky-cloud: #eaf2f6;
   background: linear-gradient(var(--sky-top), var(--sky-mid), var(--sky-bottom));
   mask-image: linear-gradient(black 38%, rgb(0 0 0 / 55%) 68%, transparent);
 }
 
 .home-sky canvas:not([data-ready]) {
-  background:
-    radial-gradient(ellipse 30% 39% at 66% 40%, var(--sky-cloud), transparent),
-    radial-gradient(ellipse 21% 34% at 18% 21%, var(--sky-cloud), transparent),
-    radial-gradient(circle, var(--sky-cloud) 0.85px, transparent 1px) 0 0 / 4px 4px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-sky canvas[data-ready] {
+    transition: opacity 320ms ease-out;
+  }
 }
 
 .dark .home-sky {
   --sky-top: #1d2d3f;
   --sky-mid: #233344;
   --sky-bottom: #262b30;
-  --sky-cloud: #3d546d;
 }
 
 .dark .home-sky canvas[data-ready] {
